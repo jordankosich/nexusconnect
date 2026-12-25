@@ -32,7 +32,8 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun PerformanceScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
+fun PerformanceScreen(app: AppContainer, onBackToGamepad: () -> Unit = {}) {
+    val accent = LocalNexusAccent.current
     val perfRepo = app.performanceRepository
     val perf by perfRepo.snapshot.collectAsStateWithLifecycle()
     val interval by perfRepo.intervalMs.collectAsStateWithLifecycle()
@@ -55,8 +56,8 @@ fun PerformanceScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 NexusSectionHeader(
-                    "Game Diagnostics",
-                    "Game state, controller input, and live telemetry reported by NEXUS Engine.",
+                    "Performance",
+                    "Live, measured telemetry from NEXUS Engine. Unavailable sensors are labelled honestly.",
                     modifier = Modifier.weight(1f),
                     onBackToGamepad = onBackToGamepad
                 )
@@ -66,7 +67,7 @@ fun PerformanceScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
             if (!connection.connected) {
                 NexusCard(title = "Waiting for NEXUS Engine", subtitle = "Live telemetry appears once this phone is paired and connected.") {
                     Text(
-                        "Open Phone Connect, pair with the PIN from NEXUS Engine, and launch a game. Nothing is estimated or simulated here — every value below comes from the receiver.",
+                        "Open Connection, pair with the PIN from NEXUS Engine, and launch a game. Nothing is estimated or simulated here — every value below comes from the receiver.",
                         color = NexusMuted, fontSize = 12.sp, lineHeight = 17.sp
                     )
                 }
@@ -104,7 +105,7 @@ fun PerformanceScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MetricTile("FPS", formatMetric(metrics?.fps, 1), Modifier.weight(1f), accent = NexusGreen, hint = if (metrics?.fps == null) "Not reported" else "Native core runtime")
                     MetricTile("Frame time", formatMetric(metrics?.frameTimeMs, 2, " ms"), Modifier.weight(1f), accent = NexusGreen, hint = if (metrics?.frameTimeMs == null) "Not reported" else "Native core runtime")
-                    MetricTile("CPU", formatPercent(metrics?.cpuPercent), Modifier.weight(1f), accent = NexusAccent, hint = if (metrics?.cpuPercent == null) "Not measured" else "Game/emulator process")
+                    MetricTile("CPU", formatPercent(metrics?.cpuPercent), Modifier.weight(1f), accent = accent, hint = if (metrics?.cpuPercent == null) "Not measured" else "Game/emulator process")
                     MetricTile("GPU", formatPercent(metrics?.gpuPercent), Modifier.weight(1f), accent = NexusAmber, hint = "Not exposed on Windows")
                 }
                 Spacer(Modifier.height(8.dp))
@@ -123,7 +124,7 @@ fun PerformanceScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
                     )
                     MetricTile(
                         "Frame budget", if (metrics?.frameTimeMs != null && metrics.frameTimeMs > 0.0) formatMetric(1000.0 / metrics.frameTimeMs, 1, " fps") else "Unavailable",
-                        Modifier.weight(1f), accent = NexusAccent, hint = "Derived from frame time"
+                        Modifier.weight(1f), accent = accent, hint = "Derived from frame time"
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -150,7 +151,7 @@ fun PerformanceScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
                     LabeledValue("Input bridge", perf.controller?.let { "${it.sink} / ${it.mode}" } ?: if (connection.bridgeReady) "Ready" else "Idle", Modifier.weight(1f))
                     LabeledValue("Input packets", perf.controller?.let { it.packets.toString() } ?: "—", Modifier.weight(1f))
                     LabeledValue("Active controller", perf.controller?.deviceName?.ifBlank { "—" } ?: (connection.deviceName.ifBlank { "—" }), Modifier.weight(1f))
-                    LabeledValue("Profile", activeProfile?.name ?: "Controller Default", Modifier.weight(1f), NexusAccent)
+                    LabeledValue("Profile", activeProfile?.name ?: "Controller Default", Modifier.weight(1f), accent)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text("Polling interval", color = NexusMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)

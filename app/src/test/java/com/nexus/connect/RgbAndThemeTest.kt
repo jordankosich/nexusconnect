@@ -87,13 +87,13 @@ class RgbAndThemeTest {
     }
 
     @Test
-    fun builtInThemesAreDistinctAndNineExist() {
-        assertEquals(9, BuiltInThemes.all.size)
-        assertEquals(9, BuiltInThemes.all.map { it.id }.toSet().size)
-        assertEquals(9, BuiltInThemes.all.map { it.name }.toSet().size)
+    fun builtInThemesAreDistinctAndMatchNexusEngineSystemThemes() {
+        assertEquals(7, BuiltInThemes.all.size)
+        assertEquals(7, BuiltInThemes.all.map { it.id }.toSet().size)
+        assertEquals(7, BuiltInThemes.all.map { it.name }.toSet().size)
         assertEquals(
             listOf("nexus-midnight-blue", "nexus-carbon", "nexus-emerald", "nexus-crimson",
-                "nexus-violet", "nexus-amber", "nexus_rgb", "nexus-dark", "nexus-light"),
+                "nexus-violet", "nexus-amber", "nexus_rgb"),
             BuiltInThemes.all.map { it.id }
         )
         assertTrue(BuiltInThemes.all.all { it.builtIn })

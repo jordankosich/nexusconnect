@@ -111,28 +111,8 @@ object BuiltInThemes {
         buttonShape = ButtonShape.CIRCLE, glow = true, rgbLighting = true
     )
 
-    /** Dark — universal dark theme. */
-    val dark = ControllerTheme(
-        id = "nexus-dark", name = "Dark", builtIn = true,
-        backgroundTop = 0xFF121212, backgroundBottom = 0xFF1E1E1E, panel = 0xFF1F1F1F,
-        accent = 0xFFBB86FC, accentSecondary = 0xFF03DAC6,
-        faceSouth = 0xFFBB86FC, faceEast = 0xFF03DAC6, faceWest = 0xFFBB86FC, faceNorth = 0xFFBB86FC,
-        dpadColor = 0xFFBB86FC, stickBase = 0xFF1F1F1F, stickKnob = 0xFFBB86FC, textColor = 0xFFFFFFFF,
-        buttonShape = ButtonShape.CIRCLE, glow = false
-    )
-
-    /** Light — universal light theme. */
-    val light = ControllerTheme(
-        id = "nexus-light", name = "Light", builtIn = true,
-        backgroundTop = 0xFFFFFFFF, backgroundBottom = 0xFFF5F5F5, panel = 0xFFEEEEEE,
-        accent = 0xFF6200EE, accentSecondary = 0xFF3700B3,
-        faceSouth = 0xFF6200EE, faceEast = 0xFF3700B3, faceWest = 0xFF6200EE, faceNorth = 0xFF6200EE,
-        dpadColor = 0xFF6200EE, stickBase = 0xFFEEEEEE, stickKnob = 0xFF6200EE, textColor = 0xFF000000,
-        buttonShape = ButtonShape.CIRCLE, glow = false
-    )
-
     val all: List<ControllerTheme> =
-        listOf(midnightBlue, carbon, emerald, crimson, violet, amber, nexusRgb, dark, light)
+        listOf(midnightBlue, carbon, emerald, crimson, violet, amber, nexusRgb)
 
     /** Backward-compatible alias: Xbox theme maps to Midnight Blue. */
     val xbox: ControllerTheme = midnightBlue
@@ -142,8 +122,8 @@ object BuiltInThemes {
     val playstation: ControllerTheme = violet
     /** Backward-compatible alias: Nintendo theme maps to Emerald. */
     val nintendo: ControllerTheme = emerald
-    /** Backward-compatible alias: Minimal theme maps to Light. */
-    val minimal: ControllerTheme = light
+    /** Backward-compatible alias for old profile ids. */
+    val minimal: ControllerTheme = midnightBlue
 
     fun byId(id: String?): ControllerTheme = all.firstOrNull { it.id == id } ?: midnightBlue
 }

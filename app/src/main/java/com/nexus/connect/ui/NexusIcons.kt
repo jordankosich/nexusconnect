@@ -16,6 +16,10 @@ import androidx.compose.ui.unit.dp
  * ImageVector.
  */
 object NexusIcons {
+    val ArrowBack: ImageVector by lazy {
+        icon("ArrowBack", "M20 12v-2H7.83l5.59-5.59L12 3l-9 8 9 9 1.41-1.41L7.83 12H20z")
+    }
+
     val DeleteOutline: ImageVector by lazy {
         icon(
             "DeleteOutline",
@@ -121,6 +125,13 @@ object NexusIcons {
 
     val Menu: ImageVector by lazy {
         icon("Menu", "M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z")
+    }
+
+    val Settings: ImageVector by lazy {
+        icon(
+            "Settings",
+            "M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.95l-.36-2.54A.49.49 0 0 0 13.89 2h-3.78a.49.49 0 0 0-.49.42l-.36 2.54c-.6.24-1.14.56-1.63.95l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.49a.5.5 0 0 0 .12.64l2.03 1.58a6.1 6.1 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.2.36.29.6.22l2.39-.96c.49.39 1.03.71 1.63.95l.36 2.54c.04.24.24.42.49.42h3.78c.25 0 .45-.18.49-.42l.36-2.54c.6-.24 1.14-.56 1.63-.95l2.39.96c.23.08.48-.02.6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.02-1.58zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
+        )
     }
 
     val Power: ImageVector by lazy {

@@ -1,6 +1,7 @@
 package com.nexus.connect.networking
 
 import okhttp3.Headers
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -97,6 +98,23 @@ class NexusApi {
 
     fun get(endpoint: ApiEndpoint, path: String, auth: Boolean = true): HttpResult =
         request(endpoint, "GET", path, auth = auth)
+
+    /** Fetch receiver-hosted art without forwarding its bearer token to another host. */
+    fun getImageBytes(endpoint: ApiEndpoint, path: String): ByteArray? {
+        val base = endpoint.baseUrl.toHttpUrlOrNull() ?: return null
+        val url = base.resolve(path) ?: return null
+        if (url.scheme != base.scheme || url.host != base.host || url.port != base.port) return null
+        val request = Request.Builder().url(url).apply {
+            if (endpoint.token.isNotBlank()) header("Authorization", "Bearer ${endpoint.token}")
+        }.get().build()
+        return try {
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) response.body?.bytes() else null
+            }
+        } catch (_: IOException) {
+            null
+        }
+    }
 
     fun post(endpoint: ApiEndpoint, path: String, json: JSONObject, auth: Boolean = true): HttpResult =
         request(endpoint, "POST", path, json, auth = auth)

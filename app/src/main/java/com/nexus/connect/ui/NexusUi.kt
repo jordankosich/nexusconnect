@@ -19,84 +19,91 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexus.connect.transfers.TransferManager
 import com.nexus.connect.themes.BuiltInThemes
 import com.nexus.connect.themes.ControllerTheme
-import com.nexus.connect.transfers.TransferManager
 import java.util.Locale
 
-private val LocalControllerTheme = compositionLocalOf { BuiltInThemes.midnightBlue }
-
-val NexusBg: Color
-    @Composable get() = Color(LocalControllerTheme.current.backgroundTop)
-val NexusSurface: Color
-    @Composable get() = Color(LocalControllerTheme.current.backgroundBottom)
-val NexusSurfaceHigh: Color
-    @Composable get() = Color(LocalControllerTheme.current.panel)
-val NexusOutline: Color
-    @Composable get() = Color(LocalControllerTheme.current.outlineColor)
-val NexusAccent: Color
-    @Composable get() = Color(LocalControllerTheme.current.accent)
-val NexusAccent2: Color
-    @Composable get() = Color(LocalControllerTheme.current.accentSecondary)
-val NexusText: Color
-    @Composable get() = Color(LocalControllerTheme.current.textColor)
-val NexusMuted: Color
-    @Composable get() = Color(LocalControllerTheme.current.mutedColor)
+val NexusAccent = Color(0xFF39E6FF)
 val NexusGreen = Color(0xFF62E38A)
 val NexusAmber = Color(0xFFFFC857)
 val NexusRed = Color(0xFFFF5C77)
-val NexusViolet: Color
-    @Composable get() = Color(LocalControllerTheme.current.accentSecondary)
+val LocalNexusAccent = staticCompositionLocalOf { NexusAccent }
+private val LocalControllerTheme = staticCompositionLocalOf { BuiltInThemes.midnightBlue }
+
+val NexusBg: Color @Composable get() = Color(LocalControllerTheme.current.backgroundTop)
+val NexusSurface: Color @Composable get() = Color(LocalControllerTheme.current.backgroundBottom)
+val NexusSurfaceHigh: Color @Composable get() = Color(LocalControllerTheme.current.panel)
+val NexusOutline: Color @Composable get() = Color(LocalControllerTheme.current.outlineColor)
+val NexusText: Color @Composable get() = Color(LocalControllerTheme.current.textColor)
+val NexusMuted: Color @Composable get() = Color(LocalControllerTheme.current.mutedColor)
+val NexusAccent2: Color @Composable get() = Color(LocalControllerTheme.current.accentSecondary)
+val NexusViolet: Color @Composable get() = NexusAccent2
+
+private fun nexusColorScheme(theme: ControllerTheme, accent: Color) = darkColorScheme(
+    primary = accent,
+    onPrimary = Color(theme.backgroundTop),
+    primaryContainer = Color(theme.panel),
+    onPrimaryContainer = Color(theme.textColor),
+    secondary = Color(theme.accentSecondary),
+    onSecondary = Color(theme.backgroundTop),
+    secondaryContainer = Color(theme.panel),
+    onSecondaryContainer = Color(theme.textColor),
+    tertiary = NexusGreen,
+    background = Color(theme.backgroundTop),
+    onBackground = Color(theme.textColor),
+    surface = Color(theme.backgroundBottom),
+    onSurface = Color(theme.textColor),
+    surfaceVariant = Color(theme.panel),
+    onSurfaceVariant = Color(theme.mutedColor),
+    outline = Color(theme.outlineColor),
+    error = NexusRed,
+    onError = Color(theme.backgroundTop)
+)
 
 @Composable
-fun NexusTheme(theme: ControllerTheme, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalControllerTheme provides theme) {
+fun NexusTheme(
+    accent: Color = Color(BuiltInThemes.midnightBlue.accent),
+    theme: ControllerTheme = BuiltInThemes.midnightBlue,
+    content: @Composable () -> Unit
+) {
+    CompositionLocalProvider(
+        LocalNexusAccent provides accent,
+        LocalControllerTheme provides theme
+    ) {
         MaterialTheme(
-            colorScheme = darkColorScheme(
-                primary = Color(theme.accent),
-                onPrimary = Color(theme.backgroundTop),
-                primaryContainer = Color(theme.panel),
-                onPrimaryContainer = Color(theme.textColor),
-                secondary = Color(theme.accentSecondary),
-                onSecondary = Color(theme.backgroundTop),
-                secondaryContainer = Color(theme.panel),
-                onSecondaryContainer = Color(theme.textColor),
-                tertiary = NexusGreen,
-                background = Color(theme.backgroundTop),
-                onBackground = Color(theme.textColor),
-                surface = Color(theme.backgroundBottom),
-                onSurface = Color(theme.textColor),
-                surfaceVariant = Color(theme.panel),
-                onSurfaceVariant = Color(theme.mutedColor),
-                outline = Color(theme.outlineColor),
-                error = NexusRed,
-                onError = Color(theme.textColor)
-            ),
+            colorScheme = nexusColorScheme(theme, accent),
             content = content
         )
     }
@@ -135,6 +142,52 @@ fun NexusCard(
 }
 
 @Composable
+fun NexusCollapsibleCard(
+    title: String,
+    subtitle: String? = null,
+    initiallyExpanded: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = NexusSurface),
+        border = BorderStroke(1.dp, NexusOutline.copy(alpha = 0.75f))
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NexusText)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NexusMuted)
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) NexusIcons.ExpandLess else NexusIcons.ExpandMore,
+                    contentDescription = if (expanded) "Collapse $title" else "Expand $title",
+                    tint = LocalNexusAccent.current,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), content = content)
+            }
+        }
+    }
+}
+
+@Composable
 fun NexusSectionHeader(
     title: String,
     subtitle: String? = null,
@@ -143,12 +196,8 @@ fun NexusSectionHeader(
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (onBackToGamepad != null) {
-            IconButton(onClick = onBackToGamepad, modifier = Modifier.padding(end = 8.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.ArrowBack,
-                    contentDescription = "Back to Gamepad",
-                    tint = NexusAccent
-                )
+            androidx.compose.material3.IconButton(onClick = onBackToGamepad) {
+                Icon(NexusIcons.ArrowBack, contentDescription = "Back to controller", tint = LocalNexusAccent.current)
             }
         }
         Column(Modifier.weight(1f)) {
@@ -169,15 +218,16 @@ fun NexusChip(
     enabled: Boolean = true,
     leading: ImageVector? = null
 ) {
-    val bg = if (selected) NexusAccent else NexusSurfaceHigh
+    val accent = LocalNexusAccent.current
+    val selectedBg = if (selected) accent else NexusSurfaceHigh
     val fg = if (selected) Color(0xFF031018) else if (enabled) NexusText else NexusMuted.copy(alpha = 0.5f)
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(50),
-        color = bg,
-        border = BorderStroke(1.dp, if (selected) NexusAccent else NexusOutline)
+        color = selectedBg,
+        border = BorderStroke(1.dp, if (selected) accent else NexusOutline)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -234,15 +284,16 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun LabeledValue(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = NexusText) {
+fun LabeledValue(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color? = null) {
     Column(modifier) {
         Text(label.uppercase(Locale.US), color = NexusMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
-        Text(value, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(value, color = valueColor ?: NexusText, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-fun MetricTile(label: String, value: String, modifier: Modifier = Modifier, accent: Color = NexusAccent, hint: String? = null) {
+fun MetricTile(label: String, value: String, modifier: Modifier = Modifier, accent: Color? = null, hint: String? = null) {
+    val tileAccent = accent ?: LocalNexusAccent.current
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
@@ -251,7 +302,7 @@ fun MetricTile(label: String, value: String, modifier: Modifier = Modifier, acce
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(label.uppercase(Locale.US), color = NexusMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
-            Text(value, color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, color = tileAccent, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (hint != null) Text(hint, color = NexusMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -259,11 +310,12 @@ fun MetricTile(label: String, value: String, modifier: Modifier = Modifier, acce
 
 @Composable
 fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null) {
+    val accent = LocalNexusAccent.current
     Button(
         onClick = onClick, enabled = enabled, modifier = modifier,
         shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = NexusAccent, contentColor = Color(0xFF031018))
+        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF031018))
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -274,13 +326,14 @@ fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, tint: Color = NexusAccent) {
+fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, tint: Color? = null) {
+    val actionTint = tint ?: LocalNexusAccent.current
     OutlinedButton(
         onClick = onClick, enabled = enabled, modifier = modifier,
         shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-        border = BorderStroke(1.dp, if (enabled) tint.copy(alpha = 0.6f) else NexusOutline),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (enabled) tint else NexusMuted)
+        border = BorderStroke(1.dp, if (enabled) actionTint.copy(alpha = 0.6f) else NexusOutline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (enabled) actionTint else NexusMuted)
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))

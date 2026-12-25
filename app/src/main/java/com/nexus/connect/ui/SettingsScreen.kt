@@ -54,13 +54,16 @@ import com.nexus.connect.themes.ControllerTheme
 import java.util.Locale
 
 @Composable
-fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
+fun SettingsScreen(app: AppContainer) {
+    val accent = LocalNexusAccent.current
     val config by app.controllerRepository.config.collectAsStateWithLifecycle()
     val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
     val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
     val profiles by app.profileRepository.profilesFlow.collectAsStateWithLifecycle()
     val activeProfileId by app.profileRepository.activeProfileId.collectAsStateWithLifecycle()
     val showGameInfo by app.settingsRepository.showGameInfo.collectAsStateWithLifecycle()
+    val showGameArtBackground by app.settingsRepository.showGameArtBackground.collectAsStateWithLifecycle()
+    val showGameBoxArt by app.settingsRepository.showGameBoxArt.collectAsStateWithLifecycle()
     val connection by app.connectionManager.snapshot.collectAsStateWithLifecycle()
 
     var message by remember { mutableStateOf("") }
@@ -109,14 +112,13 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
         ) {
             NexusSectionHeader(
                 "Settings",
-                "Customize the controller, lighting, themes, analog feel and per-game profiles. Changes save automatically to the active profile.",
-                onBackToGamepad = onBackToGamepad
+                "Customize the controller, lighting, themes, analog feel and per-game profiles. Changes save automatically to the active profile."
             )
             if (message.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = NexusAccent.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, NexusAccent.copy(alpha = 0.35f)),
+                    color = accent.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(message, color = NexusText, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
@@ -124,10 +126,10 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
             }
 
             // ---------------- Controller overlay ----------------
-            NexusCard(title = "Active profile", subtitle = activeProfile?.scopeLabel ?: "Controller Default") {
+            NexusCollapsibleCard(title = "Active profile", subtitle = activeProfile?.scopeLabel ?: "Controller Default", initiallyExpanded = true) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
-                        Text(activeProfile?.name ?: "Controller Default", color = NexusAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(activeProfile?.name ?: "Controller Default", color = accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(
                             "Game detection via NEXUS Engine switches profiles automatically. Manual tweaks are written to this profile.",
                             color = NexusMuted, fontSize = 11.sp, lineHeight = 15.sp
@@ -143,10 +145,22 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
             }
 
             // ---------------- Themes & appearance ----------------
-            NexusCard(
+            NexusCollapsibleCard(
                 title = "Themes & appearance",
-                subtitle = "Six built-in looks plus your own custom themes. Dynamic RGB is configured separately below."
+                subtitle = "NEXUS Engine system themes plus your own custom themes. Dynamic RGB is configured separately below.",
+                initiallyExpanded = true
             ) {
+                SwitchRow(
+                    "Blur game art behind controller",
+                    "Use the active game's cover art as a dark ambient background.",
+                    showGameArtBackground
+                ) { app.settingsRepository.setShowGameArtBackground(it) }
+                SwitchRow(
+                    "Show centered game box art",
+                    "Show box art above the controller controls with the scrolling title beneath it.",
+                    showGameBoxArt
+                ) { app.settingsRepository.setShowGameBoxArt(it) }
+                Spacer(Modifier.height(8.dp))
                 if (editingTheme == null) {
                     ChipRow {
                         themes.forEach { theme ->
@@ -187,7 +201,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Theme: ${selectedTheme.name} · ${selectedTheme.buttonShape.displayName} buttons · ${(selectedTheme.buttonSizeScale * 100).toInt()}% size · background ${((1f - selectedTheme.backgroundOpacity) * 100).toInt()}% transparent",
+                        "Theme: ${selectedTheme.name} · ${selectedTheme.buttonShape.displayName} buttons · ${(selectedTheme.buttonSizeScale * 100).toInt()}% size · glow ${if (selectedTheme.glow) "on" else "off"}",
                         color = NexusMuted, fontSize = 11.sp
                     )
                     Text(
@@ -196,7 +210,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        ThemeSwatch("BG", selectedTheme.backgroundBottom, Modifier.weight(1f))
+                        ThemeSwatch("Panel", selectedTheme.panel, Modifier.weight(1f))
                         ThemeSwatch("Accent", selectedTheme.accent, Modifier.weight(1f))
                         ThemeSwatch("South", selectedTheme.faceSouth, Modifier.weight(1f))
                         ThemeSwatch("East", selectedTheme.faceEast, Modifier.weight(1f))
@@ -232,7 +246,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
             }
 
             // ---------------- RGB lighting ----------------
-            NexusCard(
+            NexusCollapsibleCard(
                 title = "RGB lighting",
                 subtitle = "Optional and efficient: Off/Static schedule no animation frames; Cycle/Breathing animate only while the Controller tab is visible."
             ) {
@@ -291,7 +305,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
             }
 
             // ---------------- Layout & mapping ----------------
-            NexusCard(title = "Controller layout & button mapping", subtitle = "All three visual languages output the same canonical button bits to NEXUS Engine.") {
+            NexusCollapsibleCard(title = "Controller layout & button mapping", subtitle = "All three visual languages output the same canonical button bits to NEXUS Engine.") {
                 ChipRow {
                     LayoutType.entries.forEach { layout ->
                         NexusChip(layout.displayName, selected = config.layout == layout, onClick = {
@@ -322,14 +336,14 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = NexusSurfaceHigh,
-                                border = BorderStroke(1.dp, if (currentBit != slot.canonical.bit) NexusAccent.copy(alpha = 0.7f) else NexusOutline),
+                                border = BorderStroke(1.dp, if (currentBit != slot.canonical.bit) accent.copy(alpha = 0.7f) else NexusOutline),
                                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
                                     mappingOpen = if (mappingOpen == slot.key) null else slot.key
                                 }
                             ) {
                                 Text(
                                     currentCanon.displayName,
-                                    color = if (currentBit != slot.canonical.bit) NexusAccent else NexusText,
+                                    color = if (currentBit != slot.canonical.bit) accent else NexusText,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -338,7 +352,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
                             DropdownMenu(expanded = mappingOpen == slot.key, onDismissRequest = { mappingOpen = null }) {
                                 CanonicalButton.entries.forEach { candidate ->
                                     DropdownMenuItem(
-                                        text = { Text(candidate.displayName, color = if (candidate.bit == currentBit) NexusAccent else NexusText) },
+                                        text = { Text(candidate.displayName, color = if (candidate.bit == currentBit) accent else NexusText) },
                                         onClick = {
                                             mappingOpen = null
                                             app.updateController { cfg -> cfg.copy(mapping = cfg.mapping + (slot.key to candidate.bit)) }
@@ -363,7 +377,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
             }
 
             // ---------------- Analog tuning ----------------
-            NexusCard(
+            NexusCollapsibleCard(
                 title = "Analog & trigger tuning",
                 subtitle = "Touch sticks are self-centering; calibration here sets the dead zones, response curve and trigger travel."
             ) {
@@ -397,7 +411,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
             }
 
             // ---------------- Adaptive profiles ----------------
-            NexusCard(
+            NexusCollapsibleCard(
                 title = "Adaptive per-game profiles",
                 subtitle = "Default profiles exist for every console. When NEXUS Engine reports a running game, the matching game profile wins, then the console default, then Controller Default."
             ) {
@@ -475,7 +489,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
             }
 
             // ---------------- About & permissions ----------------
-            NexusCard(title = "About NEXUS Connect", subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · protocol v2") {
+            NexusCollapsibleCard(title = "About NEXUS Connect", subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · protocol v2") {
                 LabeledValue("Application ID", BuildConfig.APPLICATION_ID)
                 Spacer(Modifier.height(6.dp))
                 LabeledValue("This phone's device id", connection.deviceIdHex.ifBlank { "—" })
@@ -492,7 +506,7 @@ fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
                 )
                 permissions.forEach { line ->
                     Row(Modifier.padding(vertical = 2.dp)) {
-                        Text("•", color = NexusAccent, fontSize = 12.sp)
+                        Text("•", color = accent, fontSize = 12.sp)
                         Spacer(Modifier.width(6.dp))
                         Text(line, color = NexusMuted, fontSize = 12.sp, lineHeight = 16.sp)
                     }
@@ -555,10 +569,11 @@ private fun ProfileRow(
     onApply: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val accent = LocalNexusAccent.current
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = if (active) NexusSurfaceHigh else NexusSurface,
-        border = BorderStroke(1.dp, if (active) NexusAccent.copy(alpha = 0.55f) else NexusOutline.copy(alpha = 0.7f)),
+        border = BorderStroke(1.dp, if (active) accent.copy(alpha = 0.55f) else NexusOutline.copy(alpha = 0.7f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {

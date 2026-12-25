@@ -44,8 +44,6 @@ import java.util.Locale
 data class ThemeColorTarget(val key: String, val label: String, val color: Long)
 
 fun themeColorTargets(theme: ControllerTheme): List<ThemeColorTarget> = listOf(
-    ThemeColorTarget("bgTop", "Background top", theme.backgroundTop),
-    ThemeColorTarget("bgBottom", "Background bottom", theme.backgroundBottom),
     ThemeColorTarget("panel", "Buttons panel", theme.panel),
     ThemeColorTarget("accent", "Accent / RGB", theme.accent),
     ThemeColorTarget("accentSecondary", "Secondary accent", theme.accentSecondary),
@@ -121,14 +119,15 @@ fun ColorPickerDialog(title: String, initialColor: Long, onDismiss: () -> Unit, 
 
 @Composable
 private fun PickerSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, valueText: String, onChange: (Float) -> Unit) {
+    val accent = LocalNexusAccent.current
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth()) {
             Text(label, color = NexusText, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text(valueText, color = NexusAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(valueText, color = accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         Slider(
             value = value, onValueChange = onChange, valueRange = range,
-            colors = SliderDefaults.colors(thumbColor = NexusAccent, activeTrackColor = NexusAccent, inactiveTrackColor = NexusOutline)
+            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = NexusOutline)
         )
     }
 }
@@ -145,7 +144,7 @@ fun ThemeEditorCard(
 ) {
     NexusCard(
         title = if (isExistingCustom) "Editing custom theme" else "New custom theme",
-        subtitle = "Colors, button size, shape, transparency and RGB lighting. Saved themes appear in the theme picker and NEXUS RGB preset."
+        subtitle = "Colors, button size, shape and RGB lighting. The controller background stays black for every theme."
     ) {
         OutlinedTextField(
             value = theme.name,
@@ -181,10 +180,6 @@ fun ThemeEditorCard(
             "Button size", theme.buttonSizeScale, 0.75f..1.3f,
             String.format(Locale.US, "%.2f×", theme.buttonSizeScale)
         ) { onChange(theme.copy(buttonSizeScale = it)) }
-        EditorSlider(
-            "Background transparency", theme.backgroundOpacity, 0.3f..1f,
-            "${((1f - theme.backgroundOpacity) * 100).toInt()}% transparent"
-        ) { onChange(theme.copy(backgroundOpacity = it)) }
         EditorSlider(
             "Button transparency", theme.buttonOpacity, 0.35f..1f,
             "${((1f - theme.buttonOpacity) * 100).toInt()}% transparent"
@@ -232,22 +227,24 @@ private fun ColorField(target: ThemeColorTarget, modifier: Modifier = Modifier, 
 
 @Composable
 fun EditorSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, valueText: String, onChange: (Float) -> Unit) {
+    val accent = LocalNexusAccent.current
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = NexusText, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text(valueText, color = NexusAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(valueText, color = accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onChange,
             valueRange = range,
-            colors = SliderDefaults.colors(thumbColor = NexusAccent, activeTrackColor = NexusAccent, inactiveTrackColor = NexusOutline)
+            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = NexusOutline)
         )
     }
 }
 
 @Composable
 fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val accent = LocalNexusAccent.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, color = NexusText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -256,7 +253,7 @@ fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Bool
         Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF031018), checkedTrackColor = NexusAccent)
+            colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF031018), checkedTrackColor = accent)
         )
     }
 }

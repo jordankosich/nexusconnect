@@ -22,7 +22,8 @@ data class RemoteGame(
     val status: String,
     val favorite: Boolean,
     val sizeBytes: Long,
-    val sha256: String
+    val sha256: String,
+    val coverUrl: String? = null
 )
 
 data class QueueItem(
@@ -138,7 +139,9 @@ class LibraryRepository(
                         status = g.optString("status", ""),
                         favorite = g.optBoolean("favorite", false),
                         sizeBytes = g.optLong("size_bytes", 0L),
-                        sha256 = g.optString("sha256", "")
+                        sha256 = g.optString("sha256", ""),
+                        coverUrl = g.optString("cover_url", g.optString("cover", ""))
+                            .takeIf { it.isNotBlank() }
                     )
                 )
             }
