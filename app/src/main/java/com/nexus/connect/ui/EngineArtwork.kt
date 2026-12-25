@@ -27,7 +27,7 @@ fun EngineArtwork(
     artPath: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
-    description: String? = "Game artwork",
+    contentDescription: String? = "Game artwork",
     blurred: Boolean = false
 ) {
     val session = app.connectionManager.session.value
@@ -44,23 +44,6 @@ fun EngineArtwork(
                     decodeArtwork(bytes, blurred && Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
                 }
             }
-        }
-
-        private fun decodeArtwork(bytes: ByteArray, makeSoft: Boolean): Bitmap? {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-            val largestDimension = maxOf(bounds.outWidth, bounds.outHeight)
-            val sample = maxOf(1, (largestDimension + 1023) / 1024)
-            val bitmap = BitmapFactory.decodeByteArray(
-                bytes,
-                0,
-                bytes.size,
-                BitmapFactory.Options().apply { inSampleSize = sample }
-            ) ?: return null
-            if (!makeSoft) return bitmap
-            val small = Bitmap.createScaledBitmap(bitmap, maxOf(1, bitmap.width / 8), maxOf(1, bitmap.height / 8), true)
-            return Bitmap.createScaledBitmap(small, bitmap.width, bitmap.height, true)
         }
     }
 
@@ -82,9 +65,26 @@ fun EngineArtwork(
     } else {
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = description,
+            contentDescription = contentDescription,
             contentScale = contentScale,
             modifier = modifier
         )
     }
+}
+
+private fun decodeArtwork(bytes: ByteArray, makeSoft: Boolean): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val largestDimension = maxOf(bounds.outWidth, bounds.outHeight)
+    val sample = maxOf(1, (largestDimension + 1023) / 1024)
+    val bitmap = BitmapFactory.decodeByteArray(
+        bytes,
+        0,
+        bytes.size,
+        BitmapFactory.Options().apply { inSampleSize = sample }
+    ) ?: return null
+    if (!makeSoft) return bitmap
+    val small = Bitmap.createScaledBitmap(bitmap, maxOf(1, bitmap.width / 8), maxOf(1, bitmap.height / 8), true)
+    return Bitmap.createScaledBitmap(small, bitmap.width, bitmap.height, true)
 }
