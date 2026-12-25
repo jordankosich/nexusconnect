@@ -32,7 +32,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun PerformanceScreen(app: AppContainer) {
+fun PerformanceScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
     val perfRepo = app.performanceRepository
     val perf by perfRepo.snapshot.collectAsStateWithLifecycle()
     val interval by perfRepo.intervalMs.collectAsStateWithLifecycle()
@@ -57,7 +57,8 @@ fun PerformanceScreen(app: AppContainer) {
                 NexusSectionHeader(
                     "Game Diagnostics",
                     "Game state, controller input, and live telemetry reported by NEXUS Engine.",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    onBackToGamepad = onBackToGamepad
                 )
                 SecondaryAction("Refresh now", onClick = { scope.launch { perfRepo.pollNow() } }, enabled = connection.connected, icon = Icons.Rounded.Refresh)
             }

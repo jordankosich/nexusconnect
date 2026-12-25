@@ -43,6 +43,7 @@ import com.nexus.connect.themes.BuiltInThemes
 import com.nexus.connect.themes.ControllerTheme
 
 private enum class SidebarTab(val key: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    GAMEPAD("controller", "Gamepad", NexusIcons.SportsEsports),
     LIBRARY("library", "Library", NexusIcons.VideoLibrary),
     PERFORMANCE("performance", "Game Diagnostics", NexusIcons.Speed),
     SETTINGS("settings", "Settings", NexusIcons.Tune),
@@ -60,7 +61,10 @@ fun NexusRoot(app: AppContainer) {
         var sidebarOpen by remember { mutableStateOf(false) }
         var sideHandlePressed by remember { mutableStateOf(false) }
         val version = "1.0.0"
-        BackHandler(enabled = sidebarOpen) { sidebarOpen = false }
+        val returnToGamepad: () -> Unit = { tabKey = "controller" }
+        BackHandler(enabled = sidebarOpen || tabKey != "controller") {
+            if (sidebarOpen) sidebarOpen = false else returnToGamepad()
+        }
 
         Box(Modifier.fillMaxSize().background(Color(theme.backgroundTop))) {
             // ------------------------------------------------------------------
@@ -71,10 +75,10 @@ fun NexusRoot(app: AppContainer) {
                     "controller" -> ControllerScreen(app) {
                         tabKey = "performance"
                     }
-                    "library" -> LibraryScreen(app)
-                    "performance" -> PerformanceScreen(app)
-                    "settings" -> SettingsScreen(app)
-                    "connect" -> ConnectionScreen(app)
+                    "library" -> LibraryScreen(app, returnToGamepad)
+                    "performance" -> PerformanceScreen(app, returnToGamepad)
+                    "settings" -> SettingsScreen(app, returnToGamepad)
+                    "connect" -> ConnectionScreen(app, returnToGamepad)
                     else -> ControllerScreen(app) {
                         tabKey = "performance"
                     }

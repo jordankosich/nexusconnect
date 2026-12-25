@@ -55,7 +55,7 @@ import com.nexus.connect.connection.ConnectionPhase
 import kotlinx.coroutines.launch
 
 @Composable
-fun ConnectionScreen(app: AppContainer) {
+fun ConnectionScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
     val manager = app.connectionManager
     val snapshot by manager.snapshot.collectAsStateWithLifecycle()
     val logs by manager.logs.collectAsStateWithLifecycle()
@@ -83,7 +83,8 @@ fun ConnectionScreen(app: AppContainer) {
         ) {
             NexusSectionHeader(
                 "Phone Connect",
-                "Pair securely with NEXUS Engine on your Wi-Fi, then control games over encrypted UDP."
+                "Pair securely with NEXUS Engine on your Wi-Fi, then control games over encrypted UDP.",
+                onBackToGamepad = onBackToGamepad
             )
 
             // ---------------- Status card ----------------

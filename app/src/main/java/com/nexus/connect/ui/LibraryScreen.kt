@@ -60,7 +60,7 @@ import com.nexus.connect.transfers.TransferTask
 import kotlinx.coroutines.launch
 
 @Composable
-fun LibraryScreen(app: AppContainer) {
+fun LibraryScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
     val repo = app.libraryRepository
     val transfers = app.transferManager
     val games by repo.games.collectAsStateWithLifecycle()
@@ -94,7 +94,8 @@ fun LibraryScreen(app: AppContainer) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
                 NexusSectionHeader(
                     "Library",
-                    "Browse the NEXUS Engine library, index phone games via the file picker, and manage verified transfers."
+                    "Browse the NEXUS Engine library, index phone games via the file picker, and manage verified transfers.",
+                    onBackToGamepad = onBackToGamepad
                 )
                 Spacer(Modifier.height(12.dp))
                 ChipRow {

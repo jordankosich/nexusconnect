@@ -54,7 +54,7 @@ import com.nexus.connect.themes.ControllerTheme
 import java.util.Locale
 
 @Composable
-fun SettingsScreen(app: AppContainer) {
+fun SettingsScreen(app: AppContainer, onBackToGamepad: () -> Unit) {
     val config by app.controllerRepository.config.collectAsStateWithLifecycle()
     val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
     val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
@@ -109,7 +109,8 @@ fun SettingsScreen(app: AppContainer) {
         ) {
             NexusSectionHeader(
                 "Settings",
-                "Customize the controller, lighting, themes, analog feel and per-game profiles. Changes save automatically to the active profile."
+                "Customize the controller, lighting, themes, analog feel and per-game profiles. Changes save automatically to the active profile.",
+                onBackToGamepad = onBackToGamepad
             )
             if (message.isNotBlank()) {
                 Surface(
