@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,9 +69,11 @@ private val destinations = listOf(
 
 @Composable
 fun NexusRoot(app: AppContainer) {
+    val context = LocalContext.current
     val config by app.controllerRepository.config.collectAsStateWithLifecycle()
     val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
     val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
+    val performance by app.performanceRepository.snapshot.collectAsStateWithLifecycle()
     val theme = themes.firstOrNull { it.id == config.themeId } ?: BuiltInThemes.byId(config.themeId)
     var tabKey by rememberSaveable { mutableStateOf("controller") }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
@@ -88,6 +91,9 @@ fun NexusRoot(app: AppContainer) {
         Color(RgbEngine.colorAt(rgb, theme, rgbTimeMs, 0f).toInt())
     } else {
         Color(theme.accent)
+    }
+    androidx.compose.runtime.LaunchedEffect(theme.accent) {
+        NexusLauncherIcon.update(context, theme)
     }
 
     NexusTheme(accent = brandColor, theme = theme) {
@@ -153,7 +159,7 @@ fun NexusRoot(app: AppContainer) {
                     modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(42.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(NexusIcons.Settings, contentDescription = "Open navigation", tint = brandColor, modifier = Modifier.size(19.dp))
+                        Icon(NexusIcons.Navigation, contentDescription = "Open navigation", tint = brandColor, modifier = Modifier.size(19.dp))
                     }
                 }
             }
@@ -167,15 +173,13 @@ fun NexusRoot(app: AppContainer) {
                     title = { Text("Game menu") },
                     text = {
                         Text(
-                            "This NEXUS Connect receiver does not currently expose a game-quit command. " +
-                                "Use the quit controls in NEXUS Engine on your desktop."
+                            if (performance.game?.native == true) {
+                                "A NEXUS native core is running, but the current Engine Connect API does not expose a quit command. " +
+                                    "Quit it from NEXUS Engine on the desktop."
+                            } else {
+                                "Quit is available only for NEXUS native cores. No native core is currently running."
+                            }
                         )
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            quitMenuOpen = false
-                            tabKey = "connect"
-                        }) { Text("Connection", color = brandColor) }
                     },
                     dismissButton = {
                         TextButton(onClick = { quitMenuOpen = false }) { Text("Close", color = NexusMuted) }
@@ -249,9 +253,9 @@ private fun NavigationScreen(
 @Composable
 fun NexusBrandLockup(accent: Color, text: Color, version: String) {
     Column {
-        Text("NNXXSS", color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, lineHeight = 22.sp)
+        Text("NNXXSS", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.15.sp, lineHeight = 18.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Connect", color = text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
+            Text("Connect", color = text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp, lineHeight = 12.sp)
             Spacer(Modifier.width(8.dp))
             Text("v$version", color = NexusMuted, fontSize = 10.sp)
         }

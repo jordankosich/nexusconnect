@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,12 @@ fun ControllerScreen(
     val game = perf.game
     val artPath = game?.coverUrl
     val artBackgroundVisible = showGameArtBackground && !artPath.isNullOrBlank()
+    val configuration = LocalConfiguration.current
+    val artworkOffset = if (configuration.screenWidthDp > configuration.screenHeightDp) {
+        (-configuration.screenHeightDp * 0.22f).dp
+    } else {
+        (-configuration.screenHeightDp * 0.06f).dp
+    }
     var editMode by rememberSaveable { mutableStateOf(false) }
     var rgbTimeMs by remember { mutableLongStateOf(0L) }
 
@@ -133,7 +141,7 @@ fun ControllerScreen(
             NexusBrandLockup(brandColor, Color(theme.textColor), BuildConfig.VERSION_NAME)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TopControllerAction(
-                    icon = NexusIcons.Settings,
+                    icon = NexusIcons.Navigation,
                     label = "Open navigation",
                     tint = brandColor,
                     onClick = onOpenNavigation
@@ -150,6 +158,12 @@ fun ControllerScreen(
                     tint = Color(theme.textColor),
                     onClick = onOpenConnection
                 )
+                TopControllerAction(
+                    icon = NexusIcons.Edit,
+                    label = if (editMode) "Finish editing layout" else "Edit layout",
+                    tint = if (editMode) brandColor else Color(theme.textColor),
+                    onClick = { editMode = !editMode }
+                )
             }
         }
 
@@ -157,16 +171,23 @@ fun ControllerScreen(
             visible = showGameBoxArt && game != null && !artPath.isNullOrBlank(),
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 78.dp)
+            modifier = Modifier.align(Alignment.Center).offset(y = artworkOffset)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.width(112.dp)
+                modifier = Modifier
+                    .width(132.dp)
+                    .background(Color(0xE6080B12), RoundedCornerShape(16.dp))
+                    .padding(9.dp)
             ) {
                 EngineArtwork(
                     app = app,
                     artPath = artPath,
-                    modifier = Modifier.width(112.dp).height(132.dp),
+                    modifier = Modifier
+                        .width(114.dp)
+                        .height(138.dp)
+                        .background(Color(0xFF080B12), RoundedCornerShape(11.dp))
+                        .clip(RoundedCornerShape(11.dp)),
                     contentDescription = "${game?.title} box art"
                 )
                 Spacer(Modifier.height(8.dp))
@@ -207,22 +228,6 @@ fun ControllerScreen(
                     fontWeight = FontWeight.Medium
                 )
             }
-        }
-
-        Surface(
-            onClick = { editMode = !editMode },
-            shape = RoundedCornerShape(50),
-            color = Color(0xFF080B12).copy(alpha = 0.82f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, brandColor.copy(alpha = 0.48f)),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp)
-        ) {
-            Text(
-                if (editMode) "Done" else "Edit layout",
-                color = brandColor,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
-            )
         }
 
         if (editMode) {

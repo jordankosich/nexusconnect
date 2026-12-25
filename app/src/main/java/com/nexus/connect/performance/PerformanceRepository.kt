@@ -1,6 +1,7 @@
 package com.nexus.connect.performance
 
 import com.nexus.connect.connection.ConnectionManager
+import com.nexus.connect.networking.artworkUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -126,7 +127,7 @@ class PerformanceRepository(private val connection: ConnectionManager) {
                 pid = it.optInt("pid", 0),
                 paused = it.optBoolean("paused", false),
                 inputActive = it.optBoolean("input_active", false),
-                coverUrl = it.optString("cover_url", null).ifBlank { null }
+                coverUrl = it.artworkUrl()
             )
         }
         val mObj = obj.optJSONObject("metrics")

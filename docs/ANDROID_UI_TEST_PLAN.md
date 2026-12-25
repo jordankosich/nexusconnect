@@ -3,9 +3,9 @@
 ## Device and navigation
 
 - Install the debug build on Android 8.0+ and verify launch, dark surfaces, system bars, and the `NNXXSS / Connect / version` lockup.
-- Open the gear menu; verify the full-screen destination cards navigate to Controller, Game library, Performance, Settings, and Connect, and that route changes fade cleanly.
+- Open the navigation menu; verify the full-screen destination cards navigate to Controller, Game library, Performance, Settings, and Connect, and that route changes fade cleanly.
 - Rotate between portrait and landscape and repeat at a narrow phone size; confirm cards, controller controls, game art, and top actions remain reachable and do not overlap.
-- Verify the three controller actions are ordered Settings/navigation, game menu, and Connect, have accessible labels, and respond to taps.
+- Verify the four controller actions are ordered Navigation, game menu, Connect, and Edit layout, have accessible labels, and respond to taps.
 
 ## Controller appearance and input
 
@@ -19,6 +19,8 @@
 - Pair with a NEXUS Engine receiver containing games with and without artwork; verify cover art in library cards and the current-game controller view.
 - Confirm authenticated artwork requests use receiver-hosted URLs only; verify unavailable or missing art falls back to the designed placeholder without blocking navigation.
 - Toggle blurred ambient artwork and centered box art independently; confirm choices persist after app restart and the game title scrolls below centered art when enabled.
+- Change among built-in themes and custom accents; confirm the launcher icon follows the nearest system-theme accent and the on-screen controller glow is visibly soft.
+- Verify the enlarged D-pad hit area can be pressed reliably at its tips and diagonal edges, and that Edit layout is available in the controller top bar.
 - Refresh the remote library and verify game metadata, queue actions, downloads, transfer progress, pause/resume, and completion/error states.
 
 ## Settings and themes
@@ -31,7 +33,7 @@
 
 - Pair by LAN discovery and manual address/PIN; verify connection status progresses to linked and controller input reaches a running game.
 - Check reconnect behavior, current-game metadata/art, profile switching, performance telemetry, and game-library refresh against the desktop receiver.
-- The current Connect API has no game-quit command. When Engine exposes a documented quit-menu route, add an integration check that the top menu action opens that menu and that cancel/confirm behavior matches the desktop.
+- The current Connect API has no game-quit command. Native-core quit remains unavailable until NEXUS Engine exposes a documented quit endpoint; do not infer or probe undocumented process-control routes.
 
 ## Completion criteria
 

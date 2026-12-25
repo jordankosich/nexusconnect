@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,11 +31,12 @@ fun EngineArtwork(
     contentDescription: String? = "Game artwork",
     blurred: Boolean = false
 ) {
-    val session = app.connectionManager.session.value
+    val session by app.connectionManager.session.collectAsStateWithLifecycle()
     val bitmapState = produceState<Bitmap?>(
         initialValue = null,
         artPath,
-        session?.endpoint?.baseUrl
+        session?.endpoint?.baseUrl,
+        session?.endpoint?.token
     ) {
         value = if (artPath.isNullOrBlank() || session == null) {
             null

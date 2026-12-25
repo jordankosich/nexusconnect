@@ -20,6 +20,14 @@ object NexusIcons {
         icon("ArrowBack", "M20 12v-2H7.83l5.59-5.59L12 3l-9 8 9 9 1.41-1.41L7.83 12H20z")
     }
 
+    val Navigation: ImageVector by lazy {
+        icon("Navigation", "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z")
+    }
+
+    val Edit: ImageVector by lazy {
+        icon("Edit", "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z")
+    }
+
     val DeleteOutline: ImageVector by lazy {
         icon(
             "DeleteOutline",

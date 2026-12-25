@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.nexus.connect.connection.ConnectionManager
 import com.nexus.connect.networking.NexusApi
+import com.nexus.connect.networking.artworkUrl
 import com.nexus.connect.settings.NEXUS_PREFS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,8 +141,7 @@ class LibraryRepository(
                         favorite = g.optBoolean("favorite", false),
                         sizeBytes = g.optLong("size_bytes", 0L),
                         sha256 = g.optString("sha256", ""),
-                        coverUrl = g.optString("cover_url", g.optString("cover", ""))
-                            .takeIf { it.isNotBlank() }
+                        coverUrl = g.artworkUrl()
                     )
                 )
             }
