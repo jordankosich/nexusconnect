@@ -192,12 +192,14 @@ fun ControllerScreen(app: AppContainer) {
         )
 
         // ------------------------------------------------------------------
-        // Game menu + power off buttons (top-right, above connection pill)
+        // Game menu + power off buttons centered at the top
         // ------------------------------------------------------------------
-        Column(
+        Row(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(16.dp)
+                .align(Alignment.TopCenter)
+                .padding(top = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             SecondaryAction(
                 text = "Game Menu",
