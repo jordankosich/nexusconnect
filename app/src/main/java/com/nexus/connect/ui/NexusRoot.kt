@@ -1,5 +1,6 @@
 package com.nexus.connect.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,6 +60,7 @@ fun NexusRoot(app: AppContainer) {
         var sidebarOpen by remember { mutableStateOf(false) }
         var sideHandlePressed by remember { mutableStateOf(false) }
         val version = "1.0.0"
+        BackHandler(enabled = sidebarOpen) { sidebarOpen = false }
 
         Box(Modifier.fillMaxSize().background(Color(theme.backgroundTop))) {
             // ------------------------------------------------------------------
@@ -157,6 +159,7 @@ private fun SidebarDrawer(
         modifier = Modifier
             .fillMaxHeight()
             .width(320.dp)
+            .verticalScroll(rememberScrollState())
             .background(Color(theme.backgroundBottom))
     ) {
         // Header with NEXUS Connect branding
@@ -196,7 +199,7 @@ private fun SidebarDrawer(
                         fontSize = 12.sp
                     )
                 }
-                Spacer(Modifier.fillMaxWidth())
+                Spacer(Modifier.weight(1f))
                 IconButton(onClick = onClose) {
                     Icon(
                         imageVector = NexusIcons.DeleteOutline,

@@ -204,8 +204,7 @@ fun ControllerScreen(app: AppContainer, onOpenDiagnostics: () -> Unit) {
             SecondaryAction(
                 text = "Game Menu",
                 icon = NexusIcons.Tune,
-                onClick = onOpenDiagnostics,
-                enabled = game != null
+                onClick = onOpenDiagnostics
             )
             Spacer(Modifier.height(8.dp))
             SecondaryAction(
