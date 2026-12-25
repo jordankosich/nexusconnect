@@ -51,12 +51,15 @@ import com.nexus.connect.profiles.GameProfile
 import com.nexus.connect.rgb.RgbMode
 import com.nexus.connect.themes.BuiltInThemes
 import com.nexus.connect.themes.ControllerTheme
+import com.nexus.connect.themes.AUTO_THEME_ID
+import com.nexus.connect.themes.effectiveThemeId
 import java.util.Locale
 
 @Composable
 fun SettingsScreen(app: AppContainer) {
     val accent = LocalNexusAccent.current
     val config by app.controllerRepository.config.collectAsStateWithLifecycle()
+    val themePreference by app.settingsRepository.controllerThemePreference.collectAsStateWithLifecycle()
     val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
     val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
     val profiles by app.profileRepository.profilesFlow.collectAsStateWithLifecycle()
@@ -74,7 +77,8 @@ fun SettingsScreen(app: AppContainer) {
     var newProfileName by rememberSaveable { mutableStateOf("") }
     var newProfileGame by rememberSaveable { mutableStateOf("") }
     var newProfileConsoleKey by rememberSaveable { mutableStateOf(ConsoleType.ALL.key) }
-    val selectedTheme = themes.firstOrNull { it.id == config.themeId } ?: BuiltInThemes.byId(config.themeId)
+    val activeThemeId = effectiveThemeId(themePreference, config.themeId)
+    val selectedTheme = themes.firstOrNull { it.id == activeThemeId } ?: BuiltInThemes.byId(activeThemeId)
     val activeProfile = profiles.firstOrNull { it.id == activeProfileId }
 
     // Color picker used by both the theme editor and RGB settings.
@@ -112,7 +116,7 @@ fun SettingsScreen(app: AppContainer) {
         ) {
             NexusSectionHeader(
                 "Settings",
-                "Customize the controller, lighting, themes, analog feel and per-game profiles. Changes save automatically to the active profile."
+                "Customize controller profiles, lighting, themes and analog feel. Theme preference is global unless Auto is selected."
             )
             if (message.isNotBlank()) {
                 Surface(
@@ -131,7 +135,7 @@ fun SettingsScreen(app: AppContainer) {
                     Column(Modifier.weight(1f)) {
                         Text(activeProfile?.name ?: "Controller Default", color = accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(
-                            "Game detection via NEXUS Engine switches profiles automatically. Manual tweaks are written to this profile.",
+                            "Game detection switches profiles automatically. Controller tweaks are saved per profile; fixed theme preference stays global.",
                             color = NexusMuted, fontSize = 11.sp, lineHeight = 15.sp
                         )
                     }
@@ -147,7 +151,7 @@ fun SettingsScreen(app: AppContainer) {
             // ---------------- Themes & appearance ----------------
             NexusCollapsibleCard(
                 title = "Themes & appearance",
-                subtitle = "NEXUS Engine system themes plus your own custom themes. Dynamic RGB is configured separately below.",
+                subtitle = "Choose a fixed theme or Auto to follow the active game profile. Dynamic RGB is configured separately below.",
                 initiallyExpanded = true
             ) {
                 SwitchRow(
@@ -163,10 +167,25 @@ fun SettingsScreen(app: AppContainer) {
                 Spacer(Modifier.height(8.dp))
                 if (editingTheme == null) {
                     ChipRow {
+                        NexusChip(
+                            "Auto",
+                            selected = themePreference == AUTO_THEME_ID,
+                            onClick = {
+                                app.settingsRepository.setControllerThemePreference(AUTO_THEME_ID)
+                                message = "Theme will follow the active game profile."
+                            }
+                        )
                         themes.forEach { theme ->
-                            NexusChip(theme.name, selected = config.themeId == theme.id, onClick = {
+                            NexusChip(theme.name, selected = activeThemeId == theme.id, onClick = {
+                                if (themePreference != AUTO_THEME_ID) {
+                                    app.settingsRepository.setControllerThemePreference(theme.id)
+                                }
                                 app.updateController { cfg -> cfg.copy(themeId = theme.id) }
-                                message = "Applied theme \"${theme.name}\" to ${activeProfile?.name ?: "the active profile"}."
+                                message = if (themePreference == AUTO_THEME_ID) {
+                                    "Set \"${theme.name}\" for ${activeProfile?.name ?: "the active profile"}."
+                                } else {
+                                    "Applied theme \"${theme.name}\" as your fixed preference."
+                                }
                             })
                         }
                     }
@@ -227,6 +246,9 @@ fun SettingsScreen(app: AppContainer) {
                         onPickColor = { themeColorTarget = it },
                         onSave = {
                             val saved = app.themeRepository.upsertCustom(working)
+                            if (themePreference != AUTO_THEME_ID) {
+                                app.settingsRepository.setControllerThemePreference(saved.id)
+                            }
                             app.updateController { cfg -> cfg.copy(themeId = saved.id) }
                             editingTheme = null
                             message = "Saved custom theme \"${saved.name}\" and applied it to the active profile."
@@ -234,8 +256,11 @@ fun SettingsScreen(app: AppContainer) {
                         onCancel = { editingTheme = null },
                         onDelete = {
                             if (app.themeRepository.deleteCustom(working.id)) {
+                                if (themePreference == working.id) {
+                                    app.settingsRepository.setControllerThemePreference(BuiltInThemes.midnightBlue.id)
+                                }
                                 if (config.themeId == working.id) {
-                                    app.updateController { cfg -> cfg.copy(themeId = BuiltInThemes.xbox.id) }
+                                    app.updateController { cfg -> cfg.copy(themeId = BuiltInThemes.midnightBlue.id) }
                                 }
                                 editingTheme = null
                                 message = "Deleted custom theme \"${working.name}\"."

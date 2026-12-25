@@ -3,7 +3,7 @@
 ## Device and navigation
 
 - Install the debug build on Android 8.0+ and verify launch, dark surfaces, system bars, and the `NNXXSS / Connect / version` lockup.
-- Open the navigation menu; verify the full-screen destination cards navigate to Controller, Game library, Performance, Settings, and Connect, and that route changes fade cleanly.
+- Open the navigation menu; verify the horizontally scrolling destination cards navigate to Controller, Game library, Performance, Settings, and Connect, and that route changes fade cleanly.
 - Rotate between portrait and landscape and repeat at a narrow phone size; confirm cards, controller controls, game art, and top actions remain reachable and do not overlap.
 - Verify the four controller actions are ordered Navigation, game menu, Connect, and Edit layout, have accessible labels, and respond to taps.
 
@@ -17,10 +17,10 @@
 ## Library art and preferences
 
 - Pair with a NEXUS Engine receiver containing games with and without artwork; verify cover art in library cards and the current-game controller view.
-- Confirm authenticated artwork requests use receiver-hosted URLs only; verify unavailable or missing art falls back to the designed placeholder without blocking navigation.
+- Confirm authenticated artwork requests use receiver-hosted URLs only; verify unavailable, missing, oversized or malformed art falls back to the designed placeholder without blocking navigation or crashing as a game opens.
 - Toggle blurred ambient artwork and centered box art independently; confirm choices persist after app restart and the game title scrolls below centered art when enabled.
-- Change among built-in themes and custom accents; confirm the launcher icon follows the nearest system-theme accent and the on-screen controller glow is visibly soft.
-- Verify the enlarged D-pad hit area can be pressed reliably at its tips and diagonal edges, and that Edit layout is available in the controller top bar.
+- Change among built-in themes and custom accents; confirm fixed theme preference survives profile changes, Auto follows the active profile, and the launcher icon follows the selected theme.
+- Verify the enlarged D-pad hit area selects and lights only one cardinal direction, and that Edit layout shows RGB center-button labels inside their outlines without an extra center-cluster caption.
 - Refresh the remote library and verify game metadata, queue actions, downloads, transfer progress, pause/resume, and completion/error states.
 
 ## Settings and themes

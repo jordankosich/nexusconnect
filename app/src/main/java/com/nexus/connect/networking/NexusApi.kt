@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -109,7 +110,24 @@ class NexusApi {
         }.get().build()
         return try {
             client.newCall(request).execute().use { response ->
-                if (response.isSuccessful) response.body?.bytes() else null
+                val body = response.body
+                if (!response.isSuccessful || body == null || body.contentLength() > MAX_ARTWORK_BYTES.toLong()) {
+                    null
+                } else {
+                    body.byteStream().use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8 * 1024)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > MAX_ARTWORK_BYTES) return null
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                }
             }
         } catch (_: IOException) {
             null
@@ -138,5 +156,9 @@ class NexusApi {
         } catch (e: Exception) {
             HttpResult(0, "", error = e.message ?: "Upload failed")
         }
+    }
+
+    private companion object {
+        const val MAX_ARTWORK_BYTES = 16 * 1024 * 1024
     }
 }

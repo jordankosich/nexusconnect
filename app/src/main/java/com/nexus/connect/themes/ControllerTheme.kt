@@ -1,5 +1,16 @@
 package com.nexus.connect.themes
 
+const val AUTO_THEME_ID = "auto"
+
+fun effectiveThemeId(preference: String, profileThemeId: String): String =
+    when (val id = if (preference == AUTO_THEME_ID) profileThemeId else preference) {
+        "xbox", "minimal" -> BuiltInThemes.midnightBlue.id
+        "retro" -> BuiltInThemes.carbon.id
+        "playstation" -> BuiltInThemes.violet.id
+        "nintendo" -> BuiltInThemes.emerald.id
+        else -> id
+    }
+
 enum class ButtonShape(val key: String, val displayName: String) {
     CIRCLE("circle", "Circle"),
     ROUNDED_SQUARE("rounded_square", "Rounded square");

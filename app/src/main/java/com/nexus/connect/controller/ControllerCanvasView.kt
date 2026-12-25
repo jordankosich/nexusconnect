@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import android.view.View
 import com.nexus.connect.rgb.RgbEngine
 import com.nexus.connect.rgb.RgbSettings
+import com.nexus.connect.shared_protocol.PadButton
 import com.nexus.connect.themes.ControllerTheme
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -500,12 +501,23 @@ class ControllerCanvasView @JvmOverloads constructor(
                 if (pressed) RgbEngine.withAlpha(contrastText(accent), 0.45f) else RgbEngine.withAlpha(theme.textColor, 0.25f)
             )
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
-            textPaint.color = intColor(if (pressed) contrastText(accent) else RgbEngine.withAlpha(theme.textColor, 0.86f))
-            textPaint.textSize = rect.height() * 0.56f
             val label = when (c.slot) {
                 ButtonSlot.SELECT -> "SELECT"
                 ButtonSlot.START -> "START"
                 else -> "HOME"
+            }
+            textPaint.color = intColor(
+                when {
+                    editMode -> accent
+                    pressed -> contrastText(accent)
+                    else -> RgbEngine.withAlpha(theme.textColor, 0.86f)
+                }
+            )
+            textPaint.textSize = rect.height() * 0.56f
+            val maxTextWidth = rect.width() * 0.82f
+            val measuredWidth = textPaint.measureText(label)
+            if (measuredWidth > maxTextWidth) {
+                textPaint.textSize *= maxTextWidth / measuredWidth
             }
             drawCenteredText(canvas, label, rect.centerX(), rect.centerY(), textPaint)
         }
@@ -517,11 +529,18 @@ class ControllerCanvasView @JvmOverloads constructor(
         val cx = geom.dpadCx
         val cy = geom.dpadCy
         val half = geom.dpadHalf
-        val directionColor = if (mask != 0) accent else theme.dpadColor
-        val pressed = mask != 0
-        val fill = intColor(RgbEngine.withAlpha(if (pressed) accent else theme.panel, 0.96f))
-        val outline = intColor(RgbEngine.withAlpha(directionColor, if (pressed) 0.96f else 0.84f))
-        for (rotation in listOf(0f, 90f, 180f, 270f)) {
+        val directions = listOf(
+            0f to PadButton.DPAD_UP,
+            90f to PadButton.DPAD_RIGHT,
+            180f to PadButton.DPAD_DOWN,
+            270f to PadButton.DPAD_LEFT
+        )
+        for ((rotation, direction) in directions) {
+            val highlighted = mask and direction != 0
+            fillPaint.color = intColor(RgbEngine.withAlpha(if (highlighted) accent else theme.panel, 0.96f))
+            strokePaint.color = intColor(
+                RgbEngine.withAlpha(if (highlighted) accent else theme.dpadColor, if (highlighted) 0.96f else 0.84f)
+            )
             canvas.save()
             canvas.rotate(rotation, cx, cy)
             path.reset()
@@ -540,18 +559,16 @@ class ControllerCanvasView @JvmOverloads constructor(
             path.close()
 
             fillPaint.style = Paint.Style.FILL
-            fillPaint.color = fill
-            if (theme.glow) {
+            if (theme.glow && highlighted) {
                 fillPaint.setShadowLayer(
                     geom.u * 3.2f,
                     0f,
                     0f,
-                    intColor(RgbEngine.withAlpha(accent, if (pressed) 0.88f else 0.48f))
+                    intColor(RgbEngine.withAlpha(accent, 0.88f))
                 )
             }
             canvas.drawPath(path, fillPaint)
             fillPaint.clearShadowLayer()
-            strokePaint.color = outline
             strokePaint.strokeWidth = geom.u * 0.9f
             canvas.drawPath(path, strokePaint)
             canvas.restore()
@@ -671,7 +688,6 @@ class ControllerCanvasView @JvmOverloads constructor(
         drawCenteredText(canvas, "FACE", geom.faceCx, geom.faceCy, textPaint)
         drawCenteredText(canvas, "L STICK", geom.leftX, geom.leftY, textPaint)
         drawCenteredText(canvas, "R STICK", geom.rightX, geom.rightY, textPaint)
-        drawCenteredText(canvas, "SELECT · HOME · START", geom.centerX, geom.centerY, textPaint)
     }
 
     private fun faceColor(slot: ButtonSlot): Long = when (slot) {

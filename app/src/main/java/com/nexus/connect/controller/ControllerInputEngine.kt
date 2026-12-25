@@ -10,9 +10,9 @@ import kotlin.math.roundToInt
  *
  * Every pointer id is tracked independently:
  *  - a button pointer owns exactly one visual ButtonSlot,
- *  - a d-pad pointer holds a direction mask,
+ *  - a d-pad pointer holds one cardinal direction,
  *  - a stick pointer owns one of the two analog sticks.
- * Multiple buttons/sticks/d-pad directions can therefore be active at once.
+ * Multiple buttons and sticks can therefore be active at once.
  */
 class ControllerInputEngine {
     var config: ControllerConfig = ControllerConfig()
@@ -62,19 +62,19 @@ class ControllerInputEngine {
             emit()
             return
         }
-        var mask = 0
         val threshold = 0.24f
-        if (dy < -threshold) mask = mask or PadButton.DPAD_UP
-        if (dy > threshold) mask = mask or PadButton.DPAD_DOWN
-        if (dx < -threshold) mask = mask or PadButton.DPAD_LEFT
-        if (dx > threshold) mask = mask or PadButton.DPAD_RIGHT
-        val lr = PadButton.DPAD_LEFT or PadButton.DPAD_RIGHT
-        val ud = PadButton.DPAD_UP or PadButton.DPAD_DOWN
-        if ((mask and lr) == lr) {
-            mask = mask and lr.inv()
-        }
-        if ((mask and ud) == ud) {
-            mask = mask and ud.inv()
+        val mask = if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) {
+            when {
+                dx < -threshold -> PadButton.DPAD_LEFT
+                dx > threshold -> PadButton.DPAD_RIGHT
+                else -> 0
+            }
+        } else {
+            when {
+                dy < -threshold -> PadButton.DPAD_UP
+                dy > threshold -> PadButton.DPAD_DOWN
+                else -> 0
+            }
         }
         val previous = pointerDpad.put(pointerId, mask)
         if (previous != mask) {
@@ -160,10 +160,7 @@ class ControllerInputEngine {
 
     fun isSlotPressed(slot: ButtonSlot): Boolean = buttonCounts[slot.ordinal] > 0
 
-    /**
-     * Union of every d-pad pointer. Opposing directions cancel in pairs so
-     * left+right / up+down are never emitted together, even with multiple fingers.
-     */
+    /** Union of d-pad pointer directions; opposing directions cancel. */
     private fun combinedDpadMask(): Int {
         var mask = 0
         for (value in pointerDpad.values) mask = mask or value
@@ -174,7 +171,16 @@ class ControllerInputEngine {
         return mask
     }
 
-    fun visualDpadMask(): Int = combinedDpadMask()
+    fun visualDpadMask(): Int {
+        val mask = combinedDpadMask()
+        return when {
+            mask and PadButton.DPAD_UP != 0 -> PadButton.DPAD_UP
+            mask and PadButton.DPAD_DOWN != 0 -> PadButton.DPAD_DOWN
+            mask and PadButton.DPAD_LEFT != 0 -> PadButton.DPAD_LEFT
+            mask and PadButton.DPAD_RIGHT != 0 -> PadButton.DPAD_RIGHT
+            else -> 0
+        }
+    }
 
     /** Raw clamped throw for drawing the knob (no dead zone). */
     fun visualStick(left: Boolean): Pair<Float, Float> {

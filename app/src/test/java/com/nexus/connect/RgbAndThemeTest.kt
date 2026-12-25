@@ -15,6 +15,8 @@ import com.nexus.connect.settings.toJson
 import com.nexus.connect.themes.BuiltInThemes
 import com.nexus.connect.themes.ButtonShape
 import com.nexus.connect.themes.ControllerTheme
+import com.nexus.connect.themes.AUTO_THEME_ID
+import com.nexus.connect.themes.effectiveThemeId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -23,6 +25,13 @@ import org.junit.Test
 import kotlin.math.abs
 
 class RgbAndThemeTest {
+    @Test
+    fun automaticThemeFollowsTheProfileAndFixedThemeIgnoresIt() {
+        assertEquals("profile-theme", effectiveThemeId(AUTO_THEME_ID, "profile-theme"))
+        assertEquals("user-theme", effectiveThemeId("user-theme", "profile-theme"))
+        assertEquals(BuiltInThemes.midnightBlue.id, effectiveThemeId("xbox", "profile-theme"))
+    }
+
     @Test
     fun disabledAndOffRgbFallBackToThemeAccent() {
         val theme = BuiltInThemes.nexusRgb

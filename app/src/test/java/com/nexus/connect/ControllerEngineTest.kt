@@ -119,27 +119,31 @@ class ControllerEngineTest {
     }
 
     @Test
-    fun dpadComputesDiagonalAndRejectsOpposites() {
+    fun dpadSelectsOneCardinalDirectionAndRejectsOpposites() {
         val engine = ControllerInputEngine()
-        engine.onDpad(1, true, -0.8f, -0.8f)
-        assertEquals(PadButton.DPAD_UP or PadButton.DPAD_LEFT, engine.currentState().buttons)
-        assertEquals(PadButton.DPAD_UP or PadButton.DPAD_LEFT, engine.visualDpadMask())
+        engine.onDpad(1, true, -0.8f, -0.4f)
+        assertEquals(PadButton.DPAD_LEFT, engine.currentState().buttons)
+        assertEquals(PadButton.DPAD_LEFT, engine.visualDpadMask())
 
-        engine.onDpad(1, true, 0.8f, 0f)
-        assertEquals(PadButton.DPAD_RIGHT, engine.currentState().buttons)
+        engine.onDpad(1, true, 0.4f, -0.8f)
+        assertEquals(PadButton.DPAD_UP, engine.currentState().buttons)
+        engine.onDpad(1, true, 0.8f, 0.8f)
+        assertEquals(PadButton.DPAD_DOWN, engine.currentState().buttons)
         engine.onDpad(1, true, 0f, 0f)
         assertEquals(0, engine.currentState().buttons)
         engine.onDpad(1, false, 0f, 0f)
         assertEquals(0, engine.currentState().buttons)
 
-        // A second d-pad pointer cannot make left+right or up+down both true.
-        engine.onDpad(1, true, -0.9f, -0.9f)
-        engine.onDpad(2, true, 0.9f, 0.9f)
+        // Opposite direction pointers cancel rather than pressing both.
+        engine.onDpad(1, true, -0.9f, 0f)
+        engine.onDpad(2, true, 0.9f, 0f)
         val mask = engine.currentState().buttons
         assertFalse((mask and PadButton.DPAD_LEFT != 0) && (mask and PadButton.DPAD_RIGHT != 0))
         assertFalse((mask and PadButton.DPAD_UP != 0) && (mask and PadButton.DPAD_DOWN != 0))
+        engine.onDpad(3, true, 0f, -0.9f)
+        assertEquals(PadButton.DPAD_UP, engine.visualDpadMask())
         engine.releasePointer(1)
-        assertEquals(PadButton.DPAD_DOWN or PadButton.DPAD_RIGHT, engine.currentState().buttons)
+        assertEquals(PadButton.DPAD_RIGHT or PadButton.DPAD_UP, engine.currentState().buttons)
     }
 
     @Test

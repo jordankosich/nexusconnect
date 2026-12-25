@@ -47,6 +47,7 @@ import com.nexus.connect.AppContainer
 import com.nexus.connect.BuildConfig
 import com.nexus.connect.controller.ControllerCanvasView
 import com.nexus.connect.themes.BuiltInThemes
+import com.nexus.connect.themes.effectiveThemeId
 import kotlinx.coroutines.isActive
 
 @Composable
@@ -58,13 +59,15 @@ fun ControllerScreen(
     onOpenQuitMenu: () -> Unit
 ) {
     val config by app.controllerRepository.config.collectAsStateWithLifecycle()
+    val themePreference by app.settingsRepository.controllerThemePreference.collectAsStateWithLifecycle()
     val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
     val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
     val connection by app.connectionManager.snapshot.collectAsStateWithLifecycle()
     val perf by app.performanceRepository.snapshot.collectAsStateWithLifecycle()
     val showGameArtBackground by app.settingsRepository.showGameArtBackground.collectAsStateWithLifecycle()
     val showGameBoxArt by app.settingsRepository.showGameBoxArt.collectAsStateWithLifecycle()
-    val theme = themes.firstOrNull { it.id == config.themeId } ?: BuiltInThemes.byId(config.themeId)
+    val activeThemeId = effectiveThemeId(themePreference, config.themeId)
+    val theme = themes.firstOrNull { it.id == activeThemeId } ?: BuiltInThemes.byId(activeThemeId)
     val game = perf.game
     val artPath = game?.coverUrl
     val artBackgroundVisible = showGameArtBackground && !artPath.isNullOrBlank()

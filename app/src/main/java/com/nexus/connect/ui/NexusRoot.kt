@@ -21,9 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
@@ -55,6 +54,7 @@ import com.nexus.connect.rgb.RgbEngine
 import com.nexus.connect.rgb.RgbMode
 import com.nexus.connect.themes.BuiltInThemes
 import com.nexus.connect.themes.ControllerTheme
+import com.nexus.connect.themes.effectiveThemeId
 import kotlinx.coroutines.isActive
 
 private data class AppDestination(val key: String, val label: String, val description: String, val icon: ImageVector)
@@ -71,10 +71,12 @@ private val destinations = listOf(
 fun NexusRoot(app: AppContainer) {
     val context = LocalContext.current
     val config by app.controllerRepository.config.collectAsStateWithLifecycle()
+    val themePreference by app.settingsRepository.controllerThemePreference.collectAsStateWithLifecycle()
     val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
     val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
     val performance by app.performanceRepository.snapshot.collectAsStateWithLifecycle()
-    val theme = themes.firstOrNull { it.id == config.themeId } ?: BuiltInThemes.byId(config.themeId)
+    val activeThemeId = effectiveThemeId(themePreference, config.themeId)
+    val theme = themes.firstOrNull { it.id == activeThemeId } ?: BuiltInThemes.byId(activeThemeId)
     var tabKey by rememberSaveable { mutableStateOf("controller") }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var quitMenuOpen by rememberSaveable { mutableStateOf(false) }
@@ -220,11 +222,10 @@ private fun NavigationScreen(
         Text("NEXUS CONNECT", color = Color(theme.mutedColor), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
         Text("Choose a destination", color = Color(theme.textColor), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(18.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 155.dp),
+        LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize()
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(end = 4.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
             items(destinations) { destination ->
                 val selected = currentDestination == destination.key
@@ -233,7 +234,7 @@ private fun NavigationScreen(
                     shape = RoundedCornerShape(20.dp),
                     color = if (selected) brandColor.copy(alpha = 0.12f) else NexusSurface,
                     border = BorderStroke(1.dp, if (selected) brandColor.copy(alpha = 0.62f) else NexusOutline),
-                    modifier = Modifier.height(156.dp)
+                    modifier = Modifier.width(230.dp).height(156.dp)
                 ) {
                     Column(
                         Modifier.padding(16.dp),

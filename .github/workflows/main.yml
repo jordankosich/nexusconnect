@@ -30,6 +30,9 @@ jobs:
       - name: Make Gradle executable
         run: chmod +x gradlew
 
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
       - name: Build Release APK
         run: ./gradlew assembleRelease --no-daemon
 
