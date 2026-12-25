@@ -82,7 +82,7 @@ fun ConnectionScreen(app: AppContainer) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             NexusSectionHeader(
-                "Connection",
+                "Phone Connect",
                 "Pair securely with NEXUS Engine on your Wi-Fi, then control games over encrypted UDP."
             )
 

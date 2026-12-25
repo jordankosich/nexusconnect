@@ -68,7 +68,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 @Composable
-fun ControllerScreen(app: AppContainer) {
+fun ControllerScreen(app: AppContainer, onOpenDiagnostics: () -> Unit) {
     val config by app.controllerRepository.config.collectAsStateWithLifecycle()
     val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
     val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
@@ -204,7 +204,7 @@ fun ControllerScreen(app: AppContainer) {
             SecondaryAction(
                 text = "Game Menu",
                 icon = NexusIcons.Tune,
-                onClick = { /* open game menu */ },
+                onClick = onOpenDiagnostics,
                 enabled = game != null
             )
             Spacer(Modifier.height(8.dp))

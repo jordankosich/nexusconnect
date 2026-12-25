@@ -55,8 +55,8 @@ fun PerformanceScreen(app: AppContainer) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 NexusSectionHeader(
-                    "Performance",
-                    "Live, measured telemetry from NEXUS Engine. Unavailable sensors are labelled honestly.",
+                    "Game Diagnostics",
+                    "Game state, controller input, and live telemetry reported by NEXUS Engine.",
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryAction("Refresh now", onClick = { scope.launch { perfRepo.pollNow() } }, enabled = connection.connected, icon = Icons.Rounded.Refresh)
@@ -65,7 +65,7 @@ fun PerformanceScreen(app: AppContainer) {
             if (!connection.connected) {
                 NexusCard(title = "Waiting for NEXUS Engine", subtitle = "Live telemetry appears once this phone is paired and connected.") {
                     Text(
-                        "Open Connection, pair with the PIN from NEXUS Engine, and launch a game. Nothing is estimated or simulated here — every value below comes from the receiver.",
+                        "Open Phone Connect, pair with the PIN from NEXUS Engine, and launch a game. Nothing is estimated or simulated here — every value below comes from the receiver.",
                         color = NexusMuted, fontSize = 12.sp, lineHeight = 17.sp
                     )
                 }

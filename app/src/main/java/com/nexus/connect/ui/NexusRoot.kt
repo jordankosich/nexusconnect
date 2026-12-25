@@ -38,63 +38,81 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nexus.connect.AppContainer
-import com.nexus.connect.ui.NexusIcons
 import com.nexus.connect.themes.BuiltInThemes
 import com.nexus.connect.themes.ControllerTheme
-import kotlinx.coroutines.delay
 
 private enum class SidebarTab(val key: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     LIBRARY("library", "Library", NexusIcons.VideoLibrary),
-    PERFORMANCE("performance", "Performance", NexusIcons.Speed),
+    PERFORMANCE("performance", "Game Diagnostics", NexusIcons.Speed),
     SETTINGS("settings", "Settings", NexusIcons.Tune),
-    CONNECT("connect", "Connect", NexusIcons.Wifi)
+    CONNECT("connect", "Phone Connect", NexusIcons.Wifi)
 }
 
 @Composable
 fun NexusRoot(app: AppContainer) {
-    NexusTheme {
-        val config by app.controllerRepository.config.collectAsStateWithLifecycle()
-        val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
-        val theme = themes.firstOrNull { it.id == config.themeId } ?: BuiltInThemes.byId(config.themeId)
+    val config by app.controllerRepository.config.collectAsStateWithLifecycle()
+    val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
+    val theme = themes.firstOrNull { it.id == config.themeId } ?: BuiltInThemes.byId(config.themeId)
 
+    NexusTheme(theme) {
         var tabKey by rememberSaveable { mutableStateOf("controller") }
         var sidebarOpen by remember { mutableStateOf(false) }
+        var sideHandlePressed by remember { mutableStateOf(false) }
         val version = "1.0.0"
 
         Box(Modifier.fillMaxSize().background(Color(theme.backgroundTop))) {
-            // ------------------------------------------------------------------
-            // Top hamburger menu button (replaces side long-press handle)
-            // ------------------------------------------------------------------
-            IconButton(
-                onClick = { sidebarOpen = true },
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
-            ) {
-                Icon(
-                    imageVector = NexusIcons.Menu,
-                    contentDescription = "Open menu",
-                    tint = Color(theme.textColor),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
             // ------------------------------------------------------------------
             // Main content: full-screen controller (priority, displays alone)
             // ------------------------------------------------------------------
             Column(Modifier.fillMaxSize()) {
                 when (tabKey) {
-                    "controller" -> ControllerScreen(app)
+                    "controller" -> ControllerScreen(app) {
+                        tabKey = "performance"
+                    }
                     "library" -> LibraryScreen(app)
                     "performance" -> PerformanceScreen(app)
                     "settings" -> SettingsScreen(app)
                     "connect" -> ConnectionScreen(app)
-                    else -> ControllerScreen(app)
+                    else -> ControllerScreen(app) {
+                        tabKey = "performance"
+                    }
+                }
+            }
+
+            // Hold the left edge to reveal the navigation handle and open the drawer.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .width(24.dp)
+                    .fillMaxHeight()
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onLongPress = { sidebarOpen = true },
+                            onPress = {
+                                sideHandlePressed = true
+                                try {
+                                    awaitRelease()
+                                } finally {
+                                    sideHandlePressed = false
+                                }
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (sideHandlePressed) {
+                    Box(
+                        Modifier
+                            .padding(start = 4.dp)
+                            .width(5.dp)
+                            .height(72.dp)
+                            .background(Color(theme.accent), RoundedCornerShape(4.dp))
+                    )
                 }
             }
 
             // ------------------------------------------------------------------
-            // Sidebar drawer: slides out from left when hamburger is clicked
+            // Sidebar drawer: opens from the held left edge
             // ------------------------------------------------------------------
             if (sidebarOpen) {
                 Box(

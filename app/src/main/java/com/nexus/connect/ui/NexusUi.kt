@@ -30,6 +30,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,46 +41,62 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexus.connect.themes.BuiltInThemes
+import com.nexus.connect.themes.ControllerTheme
 import com.nexus.connect.transfers.TransferManager
 import java.util.Locale
 
-val NexusBg = Color(0xFF05070D)
-val NexusSurface = Color(0xFF0B101C)
-val NexusSurfaceHigh = Color(0xFF131C2E)
-val NexusOutline = Color(0xFF26324A)
-val NexusAccent = Color(0xFF39E6FF)
-val NexusAccent2 = Color(0xFFFF3DF2)
-val NexusText = Color(0xFFF2F7FF)
-val NexusMuted = Color(0xFF93A2BE)
+private val LocalControllerTheme = compositionLocalOf { BuiltInThemes.midnightBlue }
+
+val NexusBg: Color
+    @Composable get() = Color(LocalControllerTheme.current.backgroundTop)
+val NexusSurface: Color
+    @Composable get() = Color(LocalControllerTheme.current.backgroundBottom)
+val NexusSurfaceHigh: Color
+    @Composable get() = Color(LocalControllerTheme.current.panel)
+val NexusOutline: Color
+    @Composable get() = Color(LocalControllerTheme.current.outlineColor)
+val NexusAccent: Color
+    @Composable get() = Color(LocalControllerTheme.current.accent)
+val NexusAccent2: Color
+    @Composable get() = Color(LocalControllerTheme.current.accentSecondary)
+val NexusText: Color
+    @Composable get() = Color(LocalControllerTheme.current.textColor)
+val NexusMuted: Color
+    @Composable get() = Color(LocalControllerTheme.current.mutedColor)
 val NexusGreen = Color(0xFF62E38A)
 val NexusAmber = Color(0xFFFFC857)
 val NexusRed = Color(0xFFFF5C77)
-val NexusViolet = Color(0xFF9B6BFF)
-
-val NexusColors = darkColorScheme(
-    primary = NexusAccent,
-    onPrimary = Color(0xFF031018),
-    primaryContainer = Color(0xFF0C3340),
-    onPrimaryContainer = Color(0xFFC9F8FF),
-    secondary = NexusAccent2,
-    onSecondary = Color(0xFF200018),
-    secondaryContainer = Color(0xFF35163A),
-    onSecondaryContainer = Color(0xFFFFD7FB),
-    tertiary = NexusGreen,
-    background = NexusBg,
-    onBackground = NexusText,
-    surface = NexusSurface,
-    onSurface = NexusText,
-    surfaceVariant = NexusSurfaceHigh,
-    onSurfaceVariant = NexusMuted,
-    outline = NexusOutline,
-    error = NexusRed,
-    onError = Color(0xFF200006)
-)
+val NexusViolet: Color
+    @Composable get() = Color(LocalControllerTheme.current.accentSecondary)
 
 @Composable
-fun NexusTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = NexusColors, content = content)
+fun NexusTheme(theme: ControllerTheme, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalControllerTheme provides theme) {
+        MaterialTheme(
+            colorScheme = darkColorScheme(
+                primary = Color(theme.accent),
+                onPrimary = Color(theme.backgroundTop),
+                primaryContainer = Color(theme.panel),
+                onPrimaryContainer = Color(theme.textColor),
+                secondary = Color(theme.accentSecondary),
+                onSecondary = Color(theme.backgroundTop),
+                secondaryContainer = Color(theme.panel),
+                onSecondaryContainer = Color(theme.textColor),
+                tertiary = NexusGreen,
+                background = Color(theme.backgroundTop),
+                onBackground = Color(theme.textColor),
+                surface = Color(theme.backgroundBottom),
+                onSurface = Color(theme.textColor),
+                surfaceVariant = Color(theme.panel),
+                onSurfaceVariant = Color(theme.mutedColor),
+                outline = Color(theme.outlineColor),
+                error = NexusRed,
+                onError = Color(theme.textColor)
+            ),
+            content = content
+        )
+    }
 }
 
 @Composable
