@@ -336,7 +336,7 @@ private fun BlurredGameArt(
 ) {
     val imageBitmap = bitmap.asImageBitmap()
     androidx.compose.foundation.Image(
-        imageBitmap = imageBitmap,
+        bitmap = imageBitmap,
         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         colorFilter = ColorFilter.tint(Color(0xFFFFFFFF).copy(alpha = 0.6f)),
         modifier = modifier
