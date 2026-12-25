@@ -16,19 +16,33 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'zulu'
 
-      - name: Set up Android SDK
-        uses: actions/setup-android@v2
-        with:
-          api-level: 35
-          build-tools: 35.0.0
+      - name: Install Android SDK
+        run: |
+          mkdir -p $ANDROID_HOME
+          wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
+          unzip -q cmdline-tools.zip -d $ANDROID_HOME
+          mkdir -p $ANDROID_HOME/cmdline-tools
+          mv $ANDROID_HOME/cmdline-tools/* $ANDROID_HOME/cmdline-tools/
+          mkdir -p $ANDROID_HOME/licenses
+          echo "d56f5187479451eabf01fb78af6dfcb129a294d9" > $ANDROID_HOME/licenses/android-sdk-license
+          echo "84831b9409646a918e30573bab4c9c91346d8abd" >> $ANDROID_HOME/licenses/android-sdk-license
+          echo "84831b9409646a918e30573bab4c9c91346d8abd" > $ANDROID_HOME/licenses/android-sdk-preview-license
+
+      - name: Set ANDROID_HOME
+        run: echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+        env:
+          ANDROID_HOME: /root/android-sdk
 
       - name: Make Gradle executable
         run: chmod +x gradlew
+
+      - name: Accept SDK licenses
+        run: yes | $ANDROID_HOME/cmdline-tools/tools/bin/sdkmanager --licenses
 
       - name: Build Release APK
         run: ./gradlew assembleRelease
