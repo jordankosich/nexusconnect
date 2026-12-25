@@ -19,10 +19,12 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Configure Android SDK
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android compile packages
         run: |
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
-          yes | sdkmanager --licenses
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Make Gradle executable
