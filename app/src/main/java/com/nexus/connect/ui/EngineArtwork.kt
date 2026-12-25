@@ -33,17 +33,18 @@ fun EngineArtwork(
     blurred: Boolean = false
 ) {
     val session by app.connectionManager.session.collectAsStateWithLifecycle()
+    val activeSession = session
     val bitmapState = produceState<Bitmap?>(
         initialValue = null,
         artPath,
-        session?.endpoint?.baseUrl,
-        session?.endpoint?.token
+        activeSession?.endpoint?.baseUrl,
+        activeSession?.endpoint?.token
     ) {
-        value = if (artPath.isNullOrBlank() || session == null) {
+        value = if (artPath.isNullOrBlank() || activeSession == null) {
             null
         } else {
             withContext(Dispatchers.IO) {
-                app.api.getImageBytes(session.endpoint, artPath)?.let { bytes ->
+                app.api.getImageBytes(activeSession.endpoint, artPath)?.let { bytes ->
                     decodeArtwork(bytes, blurred && Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
                 }
             }
