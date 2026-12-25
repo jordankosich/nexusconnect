@@ -21,14 +21,26 @@ jobs:
           java-version: '21'
           distribution: 'zulu'
 
-      - name: Set up Android SDK
-        uses: crazy-max/ghaction-android-sdk@v2
-        with:
-          api-level: 35
-          build-tools: 35.0.0
+      - name: Install Android SDK
+        run: |
+          mkdir -p $HOME/android-sdk
+          cd $HOME/android-sdk
+          wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
+          unzip cmdline-tools.zip
+          mkdir -p cmdline-tools
+          mv cmdline-tools/* cmdline-tools/
+          mkdir -p licenses
+          echo "d56f5187479451eabf01fb78af6dfcb129a294d9" > licenses/android-sdk-license
+          echo "84831b9409646a918e30573bab4c9c91346d8abd" > licenses/android-sdk-preview-license
+
+      - name: Set ANDROID_HOME
+        run: echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
 
       - name: Make Gradle executable
         run: chmod +x gradlew
+
+      - name: Accept SDK licenses
+        run: yes | $ANDROID_HOME/cmdline-tools/tools/bin/sdkmanager --licenses
 
       - name: Build Release APK
         run: ./gradlew assembleRelease
