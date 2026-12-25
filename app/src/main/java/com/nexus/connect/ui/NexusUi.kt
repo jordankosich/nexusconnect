@@ -1,0 +1,265 @@
+package com.nexus.connect.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nexus.connect.transfers.TransferManager
+import java.util.Locale
+
+val NexusBg = Color(0xFF05070D)
+val NexusSurface = Color(0xFF0B101C)
+val NexusSurfaceHigh = Color(0xFF131C2E)
+val NexusOutline = Color(0xFF26324A)
+val NexusAccent = Color(0xFF39E6FF)
+val NexusAccent2 = Color(0xFFFF3DF2)
+val NexusText = Color(0xFFF2F7FF)
+val NexusMuted = Color(0xFF93A2BE)
+val NexusGreen = Color(0xFF62E38A)
+val NexusAmber = Color(0xFFFFC857)
+val NexusRed = Color(0xFFFF5C77)
+val NexusViolet = Color(0xFF9B6BFF)
+
+val NexusColors = darkColorScheme(
+    primary = NexusAccent,
+    onPrimary = Color(0xFF031018),
+    primaryContainer = Color(0xFF0C3340),
+    onPrimaryContainer = Color(0xFFC9F8FF),
+    secondary = NexusAccent2,
+    onSecondary = Color(0xFF200018),
+    secondaryContainer = Color(0xFF35163A),
+    onSecondaryContainer = Color(0xFFFFD7FB),
+    tertiary = NexusGreen,
+    background = NexusBg,
+    onBackground = NexusText,
+    surface = NexusSurface,
+    onSurface = NexusText,
+    surfaceVariant = NexusSurfaceHigh,
+    onSurfaceVariant = NexusMuted,
+    outline = NexusOutline,
+    error = NexusRed,
+    onError = Color(0xFF200006)
+)
+
+@Composable
+fun NexusTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = NexusColors, content = content)
+}
+
+@Composable
+fun NexusCard(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = NexusSurface),
+        border = BorderStroke(1.dp, NexusOutline.copy(alpha = 0.75f))
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            if (title != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NexusText)
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NexusMuted)
+                        }
+                    }
+                    if (trailing != null) trailing()
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+fun NexusSectionHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = NexusText)
+        if (!subtitle.isNullOrBlank()) {
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = NexusMuted, modifier = Modifier.padding(top = 2.dp))
+        }
+    }
+}
+
+@Composable
+fun NexusChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leading: ImageVector? = null
+) {
+    val bg = if (selected) NexusAccent else NexusSurfaceHigh
+    val fg = if (selected) Color(0xFF031018) else if (enabled) NexusText else NexusMuted.copy(alpha = 0.5f)
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = RoundedCornerShape(50),
+        color = bg,
+        border = BorderStroke(1.dp, if (selected) NexusAccent else NexusOutline)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            if (leading != null) {
+                Icon(leading, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(label, color = fg, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+fun ChipRow(content: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) { content() }
+}
+
+@Composable
+fun StatusDot(color: Color, size: Int = 10) {
+    Box(
+        Modifier
+            .size(size.dp)
+            .clip(CircleShape)
+            .background(color)
+    )
+}
+
+@Composable
+fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = color.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.45f))
+    ) {
+        Text(
+            text,
+            color = color,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+fun LabeledValue(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = NexusText) {
+    Column(modifier) {
+        Text(label.uppercase(Locale.US), color = NexusMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
+        Text(value, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun MetricTile(label: String, value: String, modifier: Modifier = Modifier, accent: Color = NexusAccent, hint: String? = null) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = NexusSurfaceHigh,
+        border = BorderStroke(1.dp, NexusOutline.copy(alpha = 0.8f))
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(label.uppercase(Locale.US), color = NexusMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
+            Text(value, color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (hint != null) Text(hint, color = NexusMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null) {
+    Button(
+        onClick = onClick, enabled = enabled, modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = NexusAccent, contentColor = Color(0xFF031018))
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(text, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, tint: Color = NexusAccent) {
+    OutlinedButton(
+        onClick = onClick, enabled = enabled, modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        border = BorderStroke(1.dp, if (enabled) tint.copy(alpha = 0.6f) else NexusOutline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (enabled) tint else NexusMuted)
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+    }
+}
+
+fun formatMetric(value: Double?, decimals: Int = 1, suffix: String = ""): String {
+    if (value == null || value.isNaN() || value.isInfinite()) return "Unavailable"
+    return String.format(Locale.US, "%.${decimals}f%s", value, suffix) + ""
+}
+
+fun formatPercent(value: Double?): String = if (value == null) "Unavailable" else String.format(Locale.US, "%.1f%%", value)
+
+fun formatBytesOrUnavailable(bytes: Long?): String = if (bytes == null || bytes < 0) "Unavailable" else TransferManager.formatBytes(bytes)
+
+fun formatBytesShort(bytes: Long): String = TransferManager.formatBytes(bytes)

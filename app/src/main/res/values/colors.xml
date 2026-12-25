@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nexus_black">#05070D</color>
+    <color name="nexus_panel">#0B101C</color>
+    <color name="nexus_cyan">#39E6FF</color>
+    <color name="nexus_magenta">#FF3DF2</color>
+</resources>

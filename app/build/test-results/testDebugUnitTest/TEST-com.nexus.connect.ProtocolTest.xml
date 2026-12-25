@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.nexus.connect.ProtocolTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-25T00:38:52" hostname="SURFACEPRO" time="0.099">
+  <properties/>
+  <testcase name="aes256GcmMatchesNistVector" classname="com.nexus.connect.ProtocolTest" time="0.067"/>
+  <testcase name="wireConstantsMatchBackend" classname="com.nexus.connect.ProtocolTest" time="0.006"/>
+  <testcase name="ackDatagramDecodesStatusAndFlags" classname="com.nexus.connect.ProtocolTest" time="0.011"/>
+  <testcase name="sealOpenRoundTripAndTamperDetection" classname="com.nexus.connect.ProtocolTest" time="0.01"/>
+  <testcase name="padPacketMatchesPythonGoldenVector" classname="com.nexus.connect.ProtocolTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

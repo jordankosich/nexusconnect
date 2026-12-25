@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.nexus.connect.RgbAndThemeTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-25T00:38:52" hostname="SURFACEPRO" time="0.272">
+  <properties/>
+  <testcase name="controllerConfigSerializationRoundTrip" classname="com.nexus.connect.RgbAndThemeTest" time="0.205"/>
+  <testcase name="controllerConfigSanitizesInvalidValues" classname="com.nexus.connect.RgbAndThemeTest" time="0.007"/>
+  <testcase name="disabledAndOffRgbFallBackToThemeAccent" classname="com.nexus.connect.RgbAndThemeTest" time="0.021"/>
+  <testcase name="staticModeIsTimeIndependentAndScaledByBrightness" classname="com.nexus.connect.RgbAndThemeTest" time="0.009"/>
+  <testcase name="reactiveBrightensWithInputButDoesNotScheduleFrames" classname="com.nexus.connect.RgbAndThemeTest" time="0.001"/>
+  <testcase name="themeSerializationRoundTrip" classname="com.nexus.connect.RgbAndThemeTest" time="0.003"/>
+  <testcase name="builtInThemesAreDistinctAndNineExist" classname="com.nexus.connect.RgbAndThemeTest" time="0.007"/>
+  <testcase name="hsvConversionRoundTripsPrimaryAndThemeColors" classname="com.nexus.connect.RgbAndThemeTest" time="0.003"/>
+  <testcase name="cycleAndBreathingChangeOverTimeAndAnimate" classname="com.nexus.connect.RgbAndThemeTest" time="0.001"/>
+  <testcase name="rgbSettingsSerializationRoundTrip" classname="com.nexus.connect.RgbAndThemeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

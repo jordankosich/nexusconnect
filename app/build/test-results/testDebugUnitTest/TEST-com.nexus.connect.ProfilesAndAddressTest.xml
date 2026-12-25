@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.nexus.connect.ProfilesAndAddressTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-25T00:38:52" hostname="SURFACEPRO" time="0.067">
+  <properties/>
+  <testcase name="consoleMappingCoversPlatformAliases" classname="com.nexus.connect.ProfilesAndAddressTest" time="0.007"/>
+  <testcase name="layoutLabelsMatchEachControllerLanguage" classname="com.nexus.connect.ProfilesAndAddressTest" time="0.006"/>
+  <testcase name="gameProfileWinsThenConsoleDefaultThenFallback" classname="com.nexus.connect.ProfilesAndAddressTest" time="0.014"/>
+  <testcase name="addressNormalizationHandlesManualInputs" classname="com.nexus.connect.ProfilesAndAddressTest" time="0.023"/>
+  <testcase name="defaultConfigsPickConsoleAppropriateLayouts" classname="com.nexus.connect.ProfilesAndAddressTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

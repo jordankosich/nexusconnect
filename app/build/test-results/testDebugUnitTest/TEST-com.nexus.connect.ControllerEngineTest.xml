@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.nexus.connect.ControllerEngineTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-25T00:38:52" hostname="SURFACEPRO" time="0.085">
+  <properties/>
+  <testcase name="sensitivityScalesStickThrow" classname="com.nexus.connect.ControllerEngineTest" time="0.004"/>
+  <testcase name="dpadComputesDiagonalAndRejectsOpposites" classname="com.nexus.connect.ControllerEngineTest" time="0.002"/>
+  <testcase name="simultaneousButtonsAndMultiPointerCounts" classname="com.nexus.connect.ControllerEngineTest" time="0.007"/>
+  <testcase name="stickOwnershipMovesWhenAnotherPointerClaimsIt" classname="com.nexus.connect.ControllerEngineTest" time="0.002"/>
+  <testcase name="remappingChangesCanonicalOutputBits" classname="com.nexus.connect.ControllerEngineTest" time="0.001"/>
+  <testcase name="resetReleasesEverythingAndNotifiesListener" classname="com.nexus.connect.ControllerEngineTest" time="0.004"/>
+  <testcase name="stickDeadZoneSensitivityAndRadialClamp" classname="com.nexus.connect.ControllerEngineTest" time="0.059"/>
+  <testcase name="triggerSensitivityDrivesAnalogTriggersAndDigitalBits" classname="com.nexus.connect.ControllerEngineTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
