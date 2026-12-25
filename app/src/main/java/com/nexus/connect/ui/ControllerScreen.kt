@@ -2,6 +2,8 @@ package com.nexus.connect.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import java.io.IOException
+import java.net.URL
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,27 +29,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.IntOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.drawscope.drawRoundRect
-import androidx.compose.ui.graphics.drawscope.drawRect
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.graphics.layer.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.RenderEffect
-import androidx.compose.ui.graphics.shader.Shader
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nexus.connect.AppContainer
 import com.nexus.connect.connection.ConnectionSnapshot
@@ -64,15 +63,12 @@ import com.nexus.connect.ui.NexusIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
 fun ControllerScreen(app: AppContainer) {
-    val context = LocalContext.current
     val config by app.controllerRepository.config.collectAsStateWithLifecycle()
     val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
     val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
@@ -90,11 +86,6 @@ fun ControllerScreen(app: AppContainer) {
 
     // Game art bitmap (loaded asynchronously)
     var gameArtBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    var gameArtUrl by remember { mutableStateOf<String?>(null) }
-
-    // Scrolling title animation
-    var titleOffset by remember { mutableFloat(0f) }
-    var titleWidth by remember { mutableFloat(0f) }
 
     // Adaptive per-game profile switching driven by NEXUS Engine's running game.
     LaunchedEffect(perf.game?.title, perf.game?.platform) {
@@ -117,37 +108,32 @@ fun ControllerScreen(app: AppContainer) {
     }
 
     // Load cover art when game changes
-    LaunchedEffect(perf.game) {
+    LaunchedEffect(perf.game?.coverUrl) {
         gameArtBitmap = null
-        gameArtUrl = null
-        val game = perf.game
-        if (game != null) {
-            val coverPath = game.cover
-            if (coverPath != null && coverPath.isNotEmpty()) {
-                gameArtUrl = coverPath
-                loadCoverArt(context, coverPath) { bitmap ->
-                    gameArtBitmap = bitmap
-                }
-            }
+        val coverUrl = perf.game?.coverUrl
+        if (!coverUrl.isNullOrBlank()) {
+            gameArtBitmap = loadCoverArt(coverUrl)
         }
     }
 
     // Read live button / stick state from the input engine for visual feedback.
     val engine: ControllerInputEngine = app.engine
+    val displayedGameArt = gameArtBitmap
 
     Box(Modifier.fillMaxSize().background(Color(theme.backgroundTop))) {
         // ------------------------------------------------------------------
         // Blurred game art background (full screen, behind controller)
         // ------------------------------------------------------------------
-        if (gameArtBitmap != null) {
+        if (displayedGameArt != null) {
             BlurredGameArt(
-                bitmap = gameArtBitmap,
+                bitmap = displayedGameArt,
                 modifier = Modifier.fillMaxSize(),
                 blurAmount = 25f
             )
             Box(
-                modifier = Modifier.fillMaxSize(),
-                background = Color(0xFF000000).copy(alpha = 0.35f)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF000000).copy(alpha = 0.35f))
             )
         }
 
@@ -155,7 +141,7 @@ fun ControllerScreen(app: AppContainer) {
         // Game title + info overlay (centered, scrolling)
         // ------------------------------------------------------------------
         val game = perf.game
-        if (game != null && gameArtBitmap != null) {
+        if (game != null && displayedGameArt != null) {
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -189,10 +175,11 @@ fun ControllerScreen(app: AppContainer) {
                     view.onOffsetsEdited = { offsets ->
                         app.updateController { it.copy(layoutOffsets = offsets) }
                     }
-                    view.setTransparent(gameArtBitmap != null)
+                    view.setTransparent(displayedGameArt != null)
                 }
             },
             update = { view ->
+                view.setTransparent(displayedGameArt != null)
                 view.updateState(
                     newTheme = theme,
                     newRgb = rgb,
@@ -234,7 +221,7 @@ fun ControllerScreen(app: AppContainer) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(fromTop = 80.dp, end = 12.dp)
+                    .padding(top = 80.dp, end = 12.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -303,8 +290,8 @@ private fun ScrollingGameTitle(
     modifier: Modifier = Modifier,
     theme: ControllerTheme
 ) {
-    var offset by remember { mutableFloat(0f) }
-    var width by remember { mutableFloat(0f) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableFloatStateOf(0f) }
 
     Box(
         modifier = modifier
@@ -347,46 +334,39 @@ private fun BlurredGameArt(
     modifier: Modifier = Modifier,
     blurAmount: Float = 25f
 ) {
-    val imageBitmap = androidx.compose.ui.graphics.ImageBitmap(bitmap)
+    val imageBitmap = bitmap.asImageBitmap()
     androidx.compose.foundation.Image(
         imageBitmap = imageBitmap,
         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         colorFilter = ColorFilter.tint(Color(0xFFFFFFFF).copy(alpha = 0.6f)),
         modifier = modifier
-            .graphicsLayer {
-                renderEffect = androidx.compose.ui.graphics.drawscope.RenderEffect.createBlurEffect(blurAmount, blurAmount, androidx.compose.ui.graphics.shader.Shader.TileMode.CLAMP)
-            },
+            .blur(blurAmount.dp),
         contentDescription = "Game cover art"
     )
 }
 
 /** Load cover art bitmap asynchronously. */
-private fun loadCoverArt(context: android.content.Context, path: String, callback: (Bitmap) -> Unit) {
-    kotlinx.coroutines.launch(kotlinx.coroutines.Dispatchers.IO) {
-        try {
-            val bitmap = android.graphics.BitmapFactory.decodeFile(path)
-            if (bitmap != null) {
-                val maxSize = 1024f
-                val w = bitmap.width.toFloat()
-                val h = bitmap.height.toFloat()
-                var scale = 1f
-                if (w > maxSize || h > maxSize) {
-                    scale = maxSize / max(w, h)
-                }
-                val scaled = if (scale < 1f) {
-                    android.graphics.Bitmap.createScaledBitmap(
-                        bitmap,
-                        (w * scale).toInt(),
-                        (h * scale).toInt(),
-                        true
-                    )
-                } else bitmap
-                withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    callback(scaled)
-                }
-            }
-        } catch (e: Exception) {
-            // Ignore load errors
+private suspend fun loadCoverArt(url: String): Bitmap? = withContext(Dispatchers.IO) {
+    try {
+        val connection = URL(url).openConnection().apply {
+            connectTimeout = 3_000
+            readTimeout = 5_000
         }
+        val bitmap = connection.getInputStream().use { BitmapFactory.decodeStream(it) }
+            ?: return@withContext null
+        val maxSize = 1024f
+        val scale = minOf(1f, maxSize / max(bitmap.width, bitmap.height))
+        if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * scale).toInt(),
+                (bitmap.height * scale).toInt(),
+                true
+            )
+        } else {
+            bitmap
+        }
+    } catch (e: IOException) {
+        null
     }
 }
