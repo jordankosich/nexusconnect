@@ -181,8 +181,10 @@ fun NexusRoot(app: AppContainer) {
                             }
                         )
                     },
-                    dismissButton = {
-                        TextButton(onClick = { quitMenuOpen = false }) { Text("Close", color = NexusMuted) }
+                    confirmButton = {
+                        TextButton(onClick = { quitMenuOpen = false }) {
+                            Text("Close", color = NexusMuted)
+                        }
                     }
                 )
             }
