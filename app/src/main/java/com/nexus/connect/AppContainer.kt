@@ -30,8 +30,8 @@ class NexusApp : Application() {
 class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
     val api = NexusApi()
-    val settingsRepository = SettingsRepository(appContext)
     val controllerRepository = ControllerRepository(appContext)
+    val settingsRepository = SettingsRepository(appContext, controllerRepository.config.value.themeId)
     val themeRepository = ThemeRepository(appContext)
     val rgbRepository = RgbRepository(appContext)
     val profileRepository = ProfileRepository(appContext, controllerRepository, rgbRepository)

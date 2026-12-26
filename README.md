@@ -14,12 +14,12 @@ Release and debug APKs are copied to the repository-level `dist/` folder:
 
 | File | Build | Size | Signing |
 | --- | --- | --- | --- |
-| `dist/NEXUS-Connect.apk` | release | 7,139,146 bytes (7.1 MB) | APK Signature Scheme v2 with the local development keystore |
+| `dist/NEXUS-Connect.apk` | release | 7,179,647 bytes (7.2 MB) | APK Signature Scheme v2 with the local development keystore |
 | `dist/NEXUS-Connect-debug.apk` | debug | 9,695,213 bytes (9.7 MB) | APK Signature Scheme v2 with the Android debug keystore |
 
 SHA-256 checksums:
 
-- `NEXUS-Connect.apk`: `4138258a7ebc2685f657331c07babfa8e239882c468c2a23b881a76e38c5a0fa`
+- `NEXUS-Connect.apk`: `3dc208e82b53ce5eec6964988333f88cad82cc4f12d565f430a19ac1dcd7f796`
 - `NEXUS-Connect-debug.apk`: `bdc8522eb3d632e033027766732ac52969f47dbcb4f0174be81d47e835fd9b55`
 
 The release keystore lives at `android/keystore/nexus-connect.jks` with alias `nexusconnect` and the development password `nexusconnect` (also the default `NEXUS_KEYSTORE_PASSWORD` in `gradle.properties`). **Replace this development key with your own private keystore before distributing updates**, and never publish the keystore or password.
@@ -60,7 +60,7 @@ Build outputs:
 - **28 JVM unit tests pass** (`testDebugUnitTest`):
   - `ProtocolTest` (5): wire-format golden vector against Python's `struct.pack`, NIST AES-256-GCM vectors, seal/open round trip, tag/AAD tamper rejection, ACK decoding and flag bits.
   - `ControllerEngineTest` (8): multi-pointer button counting, canonical remapping, stick dead zones, radial clamping, sensitivity, analog/digital trigger sensitivity, D-pad diagonals and opposing-direction cancellation, pointer ownership, reset.
-  - `RgbAndThemeTest` (10): RGB off/static/cycle/breathing/reactive behavior, disabled lighting schedules no animation, HSV round trips, six built-in themes, custom theme JSON round trip, controller config and RGB JSON round trips and sanitisation of invalid values.
+  - `RgbAndThemeTest` (10): RGB off/static/cycle/breathing/reactive behavior, disabled lighting schedules no animation, HSV round trips, seven NEXUS Engine system themes, custom theme JSON round trip, controller config and RGB JSON round trips and sanitisation of invalid values.
   - `ProfilesAndAddressTest` (5): adaptive profile resolution order (game → console default → fallback), platform alias detection, per-console default layouts, PlayStation/Xbox/Nintendo labels, manual address parsing.
 - Debug and signed release APKs build (`:app:assembleDebug :app:assembleRelease`, `BUILD SUCCESSFUL`). `apksigner verify --verbose --print-certs` passes for both: `Verifies`, APK Signature Scheme v2 = true, built with the expected debug/release certificates (the release signer DN is `CN=NEXUS Connect, OU=NEXUS, O=NEXUS, L=Local, ST=Local, C=US`, certificate SHA-256 `3f5c5499…eb58`).
 - `aapt2 dump badging` / `dump permissions` on the release APK confirm: package `com.nexus.connect`, versionName `1.0.0`, versionCode `1`, minSdk `26`, targetSdk/compileSdk `35`, label `NEXUS Connect`, launchable activity `com.nexus.connect.MainActivity`, and exactly the five permissions listed below (plus AndroidX's auto-generated `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, a signature-level self permission, not a user-granted permission). The debug APK is `com.nexus.connect.debug` / `1.0.0-debug`.

@@ -1,11 +1,13 @@
 package com.nexus.connect.networking
 
 import okhttp3.Headers
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -98,6 +100,40 @@ class NexusApi {
     fun get(endpoint: ApiEndpoint, path: String, auth: Boolean = true): HttpResult =
         request(endpoint, "GET", path, auth = auth)
 
+    /** Fetch receiver-hosted art without forwarding its bearer token to another host. */
+    fun getImageBytes(endpoint: ApiEndpoint, path: String): ByteArray? {
+        val base = endpoint.baseUrl.toHttpUrlOrNull() ?: return null
+        val url = base.resolve(path) ?: return null
+        if (url.scheme != base.scheme || url.host != base.host || url.port != base.port) return null
+        val request = Request.Builder().url(url).apply {
+            if (endpoint.token.isNotBlank()) header("Authorization", "Bearer ${endpoint.token}")
+        }.get().build()
+        return try {
+            client.newCall(request).execute().use { response ->
+                val body = response.body
+                if (!response.isSuccessful || body == null || body.contentLength() > MAX_ARTWORK_BYTES.toLong()) {
+                    null
+                } else {
+                    body.byteStream().use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8 * 1024)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > MAX_ARTWORK_BYTES) return null
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                }
+            }
+        } catch (_: IOException) {
+            null
+        }
+    }
+
     fun post(endpoint: ApiEndpoint, path: String, json: JSONObject, auth: Boolean = true): HttpResult =
         request(endpoint, "POST", path, json, auth = auth)
 
@@ -120,5 +156,9 @@ class NexusApi {
         } catch (e: Exception) {
             HttpResult(0, "", error = e.message ?: "Upload failed")
         }
+    }
+
+    private companion object {
+        const val MAX_ARTWORK_BYTES = 16 * 1024 * 1024
     }
 }

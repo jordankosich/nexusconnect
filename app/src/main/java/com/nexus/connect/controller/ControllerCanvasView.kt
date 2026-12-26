@@ -2,11 +2,9 @@ package com.nexus.connect.controller
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
@@ -14,7 +12,7 @@ import android.view.MotionEvent
 import android.view.View
 import com.nexus.connect.rgb.RgbEngine
 import com.nexus.connect.rgb.RgbSettings
-import com.nexus.connect.themes.ButtonShape
+import com.nexus.connect.shared_protocol.PadButton
 import com.nexus.connect.themes.ControllerTheme
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -31,6 +29,10 @@ class ControllerCanvasView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
+
+    init {
+        setLayerType(LAYER_TYPE_SOFTWARE, null)
+    }
 
     private enum class PointerKind { BUTTON, DPAD, LEFT_STICK, RIGHT_STICK }
 
@@ -49,8 +51,7 @@ class ControllerCanvasView @JvmOverloads constructor(
     )
 
     private var engine: ControllerInputEngine? = null
-    /** When true, the view handles touch input but draws nothing (transparent),
-     *  allowing a Compose layer to render the visuals on top. */
+    /** When true, leave the background clear so Compose artwork can show behind controls. */
     var transparent: Boolean = false
         private set
     private var theme: ControllerTheme = com.nexus.connect.themes.BuiltInThemes.xbox
@@ -70,7 +71,7 @@ class ControllerCanvasView @JvmOverloads constructor(
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
     private val path = Path()
     private var previewOffsets: MutableMap<String, ControlOffset>? = null
@@ -92,8 +93,7 @@ class ControllerCanvasView @JvmOverloads constructor(
         invalidate()
     }
 
-    /** Enable or disable transparent mode. When transparent, touch input still works
-     *  but no graphics are drawn. */
+    /** Clear the background while keeping the controller controls visible. */
     fun setTransparent(transparent: Boolean) {
         if (this.transparent != transparent) {
             this.transparent = transparent
@@ -160,7 +160,7 @@ class ControllerCanvasView @JvmOverloads constructor(
         val spread = 9.2f * u
         val stickScale = scale.coerceIn(0.86f, 1.15f)
         val stickR = 9.5f * u * stickScale
-        val dpadHalf = 12.4f * u
+        val dpadHalf = 15.2f * u
         val shoulderW = 17f * u
         val shoulderH = 5.6f * u
         val shoulderGap = 1.6f * u
@@ -210,7 +210,8 @@ class ControllerCanvasView @JvmOverloads constructor(
         // Shoulders (mirrored pair)
         val offS = currentOffset(ControllerConfig.CLUSTER_SHOULDERS)
         val leftShoulderX = clamp(2.2f * u + offS.dx * w, 1f * u, w - shoulderCluster - 1f * u)
-        val shoulderY = clamp(2.0f * u + offS.dy * h, 1f * u, h * 0.30f)
+        val shoulderTop = maxOf(8.5f * u, 56f * resources.displayMetrics.density)
+        val shoulderY = clamp(shoulderTop + offS.dy * h, shoulderTop, h * 0.30f)
         val rightShoulderX = w - leftShoulderX - shoulderCluster
         val shoulders = listOf(
             ShoulderGeom(ButtonSlot.L2, RectF(leftShoulderX, shoulderY, leftShoulderX + shoulderW, shoulderY + shoulderH)),
@@ -321,8 +322,11 @@ class ControllerCanvasView @JvmOverloads constructor(
             }
         }
         // 4. D-pad (first pointer wins ownership)
-        val dpadDist = hypot((x - geom.dpadCx).toDouble(), (y - geom.dpadCy).toDouble()).toFloat()
-        if (dpadDist <= geom.dpadHalf * 1.22f && pointerKinds.values.none { it == PointerKind.DPAD }) {
+        val dpadX = abs(x - geom.dpadCx) / geom.dpadHalf
+        val dpadY = abs(y - geom.dpadCy) / geom.dpadHalf
+        val insideDpadArms = (dpadX <= 1.02f && dpadY <= 0.56f) ||
+            (dpadX <= 0.56f && dpadY <= 1.02f)
+        if (insideDpadArms && pointerKinds.values.none { it == PointerKind.DPAD }) {
             pointerKinds[pointerId] = PointerKind.DPAD
             eng.onDpad(pointerId, true, (x - geom.dpadCx) / geom.dpadHalf, (y - geom.dpadCy) / geom.dpadHalf)
             return
@@ -403,7 +407,6 @@ class ControllerCanvasView @JvmOverloads constructor(
     // Drawing
     // ------------------------------------------------------------------
     override fun onDraw(canvas: Canvas) {
-        if (transparent) return
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
@@ -411,21 +414,11 @@ class ControllerCanvasView @JvmOverloads constructor(
         val geom = computeGeometry(w, h)
         val eng = engine
 
-        // Background gradient with theme transparency
-        val top = RgbEngine.withAlpha(theme.backgroundTop, theme.backgroundOpacity)
-        val bottom = RgbEngine.withAlpha(theme.backgroundBottom, theme.backgroundOpacity)
-        fillPaint.shader = LinearGradient(0f, 0f, 0f, h, intColor(top), intColor(bottom), Shader.TileMode.CLAMP)
-        fillPaint.alpha = 255
-        canvas.drawRect(0f, 0f, w, h, fillPaint)
-        fillPaint.shader = null
+        if (!transparent) canvas.drawColor(android.graphics.Color.BLACK)
 
         val state = eng?.currentState()
         val reactive = if (state != null && !state.isNeutral) 1f else 0f
         val accent = if (theme.rgbLighting) RgbEngine.colorAt(rgb, theme, rgbTimeMs, reactive) else theme.accent
-        val accent2 = if (theme.rgbLighting) RgbEngine.lerp(theme.accentSecondary, accent, 0.35f) else theme.accentSecondary
-
-        // Ambient accents (cheap, no blur)
-        drawAmbient(canvas, geom, accent, accent2)
 
         // Shoulders
         for (s in geom.shoulders) {
@@ -437,14 +430,11 @@ class ControllerCanvasView @JvmOverloads constructor(
                 if (pressed) RgbEngine.withAlpha(accent, theme.buttonOpacity)
                 else RgbEngine.withAlpha(theme.panel, theme.buttonOpacity)
             )
-            canvas.drawRoundRect(rect, radius, radius, fillPaint)
-            if (pressed && theme.glow) {
-                fillPaint.color = intColor(RgbEngine.withAlpha(accent, 0.28f))
-                val grow = 1.6f * geom.u
-                canvas.drawRoundRect(RectF(rect.left - grow, rect.top - grow, rect.right + grow, rect.bottom + grow), radius + grow, radius + grow, fillPaint)
-                fillPaint.color = intColor(RgbEngine.withAlpha(accent, theme.buttonOpacity))
-                canvas.drawRoundRect(rect, radius, radius, fillPaint)
+            if (theme.glow) {
+                fillPaint.setShadowLayer(geom.u * 2.8f, 0f, 0f, intColor(RgbEngine.withAlpha(accent, 0.58f)))
             }
+            canvas.drawRoundRect(rect, radius, radius, fillPaint)
+            fillPaint.clearShadowLayer()
             strokePaint.color = intColor(
                 if (pressed) RgbEngine.withAlpha(contrastText(accent), 0.55f) else RgbEngine.withAlpha(theme.textColor, 0.24f)
             )
@@ -467,30 +457,32 @@ class ControllerCanvasView @JvmOverloads constructor(
             val pressed = eng?.isSlotPressed(f.slot) == true
             val color = faceColor(f.slot)
             val radius = geom.btnRadius * if (pressed) 1.06f else 1f
-            if (pressed && theme.glow) {
-                fillPaint.color = intColor(RgbEngine.withAlpha(accent, 0.30f))
-                canvas.drawCircle(f.x, f.y, radius + 2.4f * geom.u, fillPaint)
-            }
-            fillPaint.color = intColor(RgbEngine.withAlpha(color, theme.buttonOpacity))
-            if (theme.buttonShape == ButtonShape.ROUNDED_SQUARE) {
-                val half = radius * 0.88f
-                canvas.drawRoundRect(RectF(f.x - half, f.y - half, f.x + half, f.y + half), radius * 0.32f, radius * 0.32f, fillPaint)
-            } else {
+            if (theme.glow) {
+                fillPaint.color = intColor(RgbEngine.withAlpha(accent, if (pressed) 0.24f else 0.075f))
+                fillPaint.setShadowLayer(geom.u * 3f, 0f, 0f, intColor(RgbEngine.withAlpha(accent, 0.68f)))
                 canvas.drawCircle(f.x, f.y, radius, fillPaint)
+                fillPaint.clearShadowLayer()
             }
-            strokePaint.strokeWidth = 1.5f * geom.u
-            strokePaint.color = intColor(
-                if (pressed) RgbEngine.withAlpha(contrastText(accent), 0.55f) else RgbEngine.withAlpha(0xFFFFFFFFL, 0.30f)
-            )
-            if (theme.buttonShape == ButtonShape.ROUNDED_SQUARE) {
-                val half = radius * 0.88f
-                canvas.drawRoundRect(RectF(f.x - half, f.y - half, f.x + half, f.y + half), radius * 0.32f, radius * 0.32f, strokePaint)
+            if (config.layout == LayoutType.PLAYSTATION) {
+                if (theme.glow) {
+                    strokePaint.setShadowLayer(geom.u * 2.4f, 0f, 0f, intColor(RgbEngine.withAlpha(accent, 0.72f)))
+                }
+                drawPlayStationSymbol(canvas, f, radius, color, pressed, accent)
+                strokePaint.clearShadowLayer()
             } else {
+                fillPaint.color = intColor(RgbEngine.withAlpha(if (pressed) accent else color, theme.buttonOpacity))
+                if (theme.glow) {
+                    fillPaint.setShadowLayer(geom.u * 2.8f, 0f, 0f, intColor(RgbEngine.withAlpha(accent, 0.62f)))
+                }
+                canvas.drawCircle(f.x, f.y, radius, fillPaint)
+                fillPaint.clearShadowLayer()
+                strokePaint.strokeWidth = 0.9f * geom.u
+                strokePaint.color = intColor(RgbEngine.withAlpha(color, if (pressed) 0.85f else 0.42f))
                 canvas.drawCircle(f.x, f.y, radius, strokePaint)
+                textPaint.color = intColor(0xFF000000L)
+                textPaint.textSize = radius * 0.82f
+                drawCenteredText(canvas, buttonLabel(config.layout, f.slot), f.x, f.y, textPaint)
             }
-            textPaint.color = intColor(contrastText(color))
-            textPaint.textSize = radius * 0.86f
-            drawCenteredText(canvas, buttonLabel(config.layout, f.slot), f.x, f.y, textPaint)
         }
 
         // Center capsules
@@ -498,22 +490,34 @@ class ControllerCanvasView @JvmOverloads constructor(
             val pressed = eng?.isSlotPressed(c.slot) == true
             val rect = c.rect
             val radius = rect.height() * 0.5f
-            fillPaint.color = intColor(
-                if (pressed) RgbEngine.withAlpha(accent, theme.buttonOpacity)
-                else RgbEngine.withAlpha(theme.panel, theme.buttonOpacity)
-            )
+            fillPaint.color = intColor(if (pressed) RgbEngine.withAlpha(accent, theme.buttonOpacity) else RgbEngine.withAlpha(theme.panel, theme.buttonOpacity))
+            if (theme.glow) {
+                fillPaint.setShadowLayer(geom.u * 2.8f, 0f, 0f, intColor(RgbEngine.withAlpha(accent, 0.58f)))
+            }
             canvas.drawRoundRect(rect, radius, radius, fillPaint)
-            strokePaint.strokeWidth = 1.2f * geom.u
+            fillPaint.clearShadowLayer()
+            strokePaint.strokeWidth = 0.85f * geom.u
             strokePaint.color = intColor(
                 if (pressed) RgbEngine.withAlpha(contrastText(accent), 0.45f) else RgbEngine.withAlpha(theme.textColor, 0.25f)
             )
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
-            textPaint.color = intColor(if (pressed) contrastText(accent) else RgbEngine.withAlpha(theme.textColor, 0.86f))
-            textPaint.textSize = rect.height() * 0.62f
             val label = when (c.slot) {
                 ButtonSlot.SELECT -> "SELECT"
                 ButtonSlot.START -> "START"
                 else -> "HOME"
+            }
+            textPaint.color = intColor(
+                when {
+                    editMode -> accent
+                    pressed -> contrastText(accent)
+                    else -> RgbEngine.withAlpha(theme.textColor, 0.86f)
+                }
+            )
+            textPaint.textSize = rect.height() * 0.56f
+            val maxTextWidth = rect.width() * 0.82f
+            val measuredWidth = textPaint.measureText(label)
+            if (measuredWidth > maxTextWidth) {
+                textPaint.textSize *= maxTextWidth / measuredWidth
             }
             drawCenteredText(canvas, label, rect.centerX(), rect.centerY(), textPaint)
         }
@@ -521,39 +525,90 @@ class ControllerCanvasView @JvmOverloads constructor(
         if (editMode) drawEditOverlay(canvas, geom, accent)
     }
 
-    private fun drawAmbient(canvas: Canvas, geom: Geometry, accent: Long, accent2: Long) {
-        if (!theme.glow) return
-        val r = geom.w * 0.42f
-        fillPaint.color = intColor(RgbEngine.withAlpha(accent, 0.055f * rgb.brightness.coerceIn(0.3f, 1f)))
-        canvas.drawCircle(geom.w * 0.12f, geom.h * 0.28f, r * 0.75f, fillPaint)
-        fillPaint.color = intColor(RgbEngine.withAlpha(accent2, 0.05f * rgb.brightness.coerceIn(0.3f, 1f)))
-        canvas.drawCircle(geom.w * 0.88f, geom.h * 0.68f, r * 0.72f, fillPaint)
-    }
-
     private fun drawDpad(canvas: Canvas, geom: Geometry, mask: Int, accent: Long) {
         val cx = geom.dpadCx
         val cy = geom.dpadCy
         val half = geom.dpadHalf
-        val arm = half * 0.31f
+        val directions = listOf(
+            0f to PadButton.DPAD_UP,
+            90f to PadButton.DPAD_RIGHT,
+            180f to PadButton.DPAD_DOWN,
+            270f to PadButton.DPAD_LEFT
+        )
+        for ((rotation, direction) in directions) {
+            val highlighted = mask and direction != 0
+            fillPaint.color = intColor(RgbEngine.withAlpha(if (highlighted) accent else theme.panel, 0.96f))
+            strokePaint.color = intColor(
+                RgbEngine.withAlpha(if (highlighted) accent else theme.dpadColor, if (highlighted) 0.96f else 0.84f)
+            )
+            canvas.save()
+            canvas.rotate(rotation, cx, cy)
+            path.reset()
+            val corner = half * 0.035f
+            path.moveTo(cx - half * 0.46f + corner, cy - half)
+            path.lineTo(cx + half * 0.46f - corner, cy - half)
+            path.quadTo(cx + half * 0.46f, cy - half, cx + half * 0.46f, cy - half + corner)
+            path.lineTo(cx + half * 0.46f, cy - half * 0.55f)
+            path.quadTo(cx + half * 0.46f, cy - half * 0.50f, cx + half * 0.42f, cy - half * 0.46f)
+            path.lineTo(cx + half * 0.09f, cy - half * 0.10f)
+            path.quadTo(cx, cy - half * 0.015f, cx - half * 0.09f, cy - half * 0.10f)
+            path.lineTo(cx - half * 0.42f, cy - half * 0.46f)
+            path.quadTo(cx - half * 0.46f, cy - half * 0.50f, cx - half * 0.46f, cy - half * 0.55f)
+            path.lineTo(cx - half * 0.46f, cy - half + corner)
+            path.quadTo(cx - half * 0.46f, cy - half, cx - half * 0.46f + corner, cy - half)
+            path.close()
 
-        // Base
-        fillPaint.color = intColor(RgbEngine.withAlpha(theme.panel, 0.72f))
-        val base = RectF(cx - half, cy - half, cx + half, cy + half)
-        canvas.drawRoundRect(base, half * 0.42f, half * 0.42f, fillPaint)
-        strokePaint.strokeWidth = 1.4f * geom.u
-        strokePaint.color = intColor(RgbEngine.withAlpha(theme.textColor, 0.20f))
-        canvas.drawRoundRect(base, half * 0.42f, half * 0.42f, strokePaint)
+            fillPaint.style = Paint.Style.FILL
+            if (theme.glow && highlighted) {
+                fillPaint.setShadowLayer(
+                    geom.u * 3.2f,
+                    0f,
+                    0f,
+                    intColor(RgbEngine.withAlpha(accent, 0.88f))
+                )
+            }
+            canvas.drawPath(path, fillPaint)
+            fillPaint.clearShadowLayer()
+            strokePaint.strokeWidth = geom.u * 0.9f
+            canvas.drawPath(path, strokePaint)
+            canvas.restore()
+        }
+    }
 
-        // Cross arms (no arrows — clean plus shape)
-        val armColor = RgbEngine.withAlpha(theme.dpadColor, 0.88f)
-        fillPaint.color = intColor(armColor)
-        val hHalf = half * 0.24f
-        canvas.drawRoundRect(RectF(cx - half * 0.82f, cy - hHalf, cx + half * 0.82f, cy + hHalf), hHalf, hHalf, fillPaint)
-        canvas.drawRoundRect(RectF(cx - hHalf, cy - half * 0.82f, cx + hHalf, cy + half * 0.82f), hHalf, hHalf, fillPaint)
-
-        // Center pivot
-        fillPaint.color = intColor(RgbEngine.withAlpha(theme.panel, 0.95f))
-        canvas.drawCircle(cx, cy, half * 0.20f, fillPaint)
+    private fun drawPlayStationSymbol(
+        canvas: Canvas,
+        face: FaceGeom,
+        radius: Float,
+        color: Long,
+        pressed: Boolean,
+        accent: Long
+    ) {
+        strokePaint.style = Paint.Style.STROKE
+        strokePaint.strokeWidth = radius * if (pressed) 0.22f else 0.16f
+        strokePaint.color = intColor(RgbEngine.withAlpha(if (pressed) accent else color, theme.buttonOpacity))
+        val symbolRadius = radius * 0.68f
+        when (face.slot) {
+            ButtonSlot.EAST -> canvas.drawCircle(face.x, face.y, symbolRadius * 0.78f, strokePaint)
+            ButtonSlot.WEST -> {
+                val side = symbolRadius * 1.28f
+                val rect = RectF(face.x - side / 2f, face.y - side / 2f, face.x + side / 2f, face.y + side / 2f)
+                canvas.drawRoundRect(rect, side * 0.08f, side * 0.08f, strokePaint)
+            }
+            ButtonSlot.NORTH -> {
+                path.reset()
+                path.moveTo(face.x, face.y - symbolRadius)
+                path.lineTo(face.x + symbolRadius * 0.86f, face.y + symbolRadius * 0.62f)
+                path.lineTo(face.x - symbolRadius * 0.86f, face.y + symbolRadius * 0.62f)
+                path.close()
+                canvas.drawPath(path, strokePaint)
+            }
+            ButtonSlot.SOUTH -> {
+                canvas.drawLine(face.x - symbolRadius * 0.60f, face.y - symbolRadius * 0.60f, face.x + symbolRadius * 0.60f, face.y + symbolRadius * 0.60f, strokePaint)
+                canvas.drawLine(face.x + symbolRadius * 0.60f, face.y - symbolRadius * 0.60f, face.x - symbolRadius * 0.60f, face.y + symbolRadius * 0.60f, strokePaint)
+            }
+            else -> Unit
+        }
+        strokePaint.style = Paint.Style.STROKE
     }
 
     private fun drawStick(
@@ -565,30 +620,32 @@ class ControllerCanvasView @JvmOverloads constructor(
         val state = eng?.currentState()
         val held = if (left) state?.let { it.lx != 0 || it.ly != 0 } == true else state?.let { it.rx != 0 || it.ry != 0 } == true
         val highlighted = active || held
-        if (highlighted && theme.glow) {
-            fillPaint.color = intColor(RgbEngine.withAlpha(accent, 0.16f))
-            canvas.drawCircle(cx, cy, radius + 2.4f * geom.u, fillPaint)
-        }
         fillPaint.color = intColor(RgbEngine.withAlpha(theme.stickBase, 0.94f))
+        if (theme.glow) {
+            fillPaint.setShadowLayer(
+                geom.u * if (highlighted) 3.2f else 2.4f,
+                0f,
+                0f,
+                intColor(RgbEngine.withAlpha(accent, if (highlighted) 0.78f else 0.48f))
+            )
+        }
         canvas.drawCircle(cx, cy, radius, fillPaint)
+        fillPaint.clearShadowLayer()
         strokePaint.strokeWidth = if (highlighted) 2.1f * geom.u else 1.4f * geom.u
         strokePaint.color = intColor(if (highlighted) accent else RgbEngine.withAlpha(theme.textColor, 0.24f))
         canvas.drawCircle(cx, cy, radius, strokePaint)
-        // Inner travel ring
-        strokePaint.strokeWidth = 1.0f * geom.u
-        strokePaint.color = intColor(RgbEngine.withAlpha(theme.textColor, 0.10f))
-        canvas.drawCircle(cx, cy, radius * 0.62f, strokePaint)
         val kx = cx + visual.first * radius * 0.50f
         val ky = cy + visual.second * radius * 0.50f
         val knobR = radius * 0.46f
         fillPaint.color = intColor(RgbEngine.withAlpha(theme.stickKnob, 0.96f))
+        if (theme.glow) {
+            fillPaint.setShadowLayer(geom.u * 2.4f, 0f, 0f, intColor(RgbEngine.withAlpha(accent, 0.68f)))
+        }
         canvas.drawCircle(kx, ky, knobR, fillPaint)
+        fillPaint.clearShadowLayer()
         strokePaint.strokeWidth = 1.2f * geom.u
         strokePaint.color = intColor(RgbEngine.withAlpha(contrastText(theme.stickKnob), 0.30f))
         canvas.drawCircle(kx, ky, knobR, strokePaint)
-        // Grip dots
-        fillPaint.color = intColor(RgbEngine.withAlpha(contrastText(theme.stickKnob), 0.28f))
-        canvas.drawCircle(kx, ky, knobR * 0.18f, fillPaint)
     }
 
     private fun drawEditOverlay(canvas: Canvas, geom: Geometry, accent: Long) {
@@ -600,7 +657,7 @@ class ControllerCanvasView @JvmOverloads constructor(
 
         // D-pad bounds
         strokePaint.color = intColor(RgbEngine.withAlpha(accent, if (active == ControllerConfig.CLUSTER_DPAD) 1f else 0.55f))
-        canvas.drawRoundRect(RectF(geom.dpadCx - geom.dpadHalf - pad, geom.dpadCy - geom.dpadHalf - pad, geom.dpadCx + geom.dpadHalf + pad, geom.dpadCy + geom.dpadHalf + pad), 5f * u, 5f * u, strokePaint)
+        canvas.drawCircle(geom.dpadCx, geom.dpadCy, geom.dpadHalf + pad, strokePaint)
         // Face bounds
         strokePaint.color = intColor(RgbEngine.withAlpha(accent, if (active == ControllerConfig.CLUSTER_FACE) 1f else 0.55f))
         val fr = geom.faceSpread + geom.btnRadius + pad
@@ -631,7 +688,6 @@ class ControllerCanvasView @JvmOverloads constructor(
         drawCenteredText(canvas, "FACE", geom.faceCx, geom.faceCy, textPaint)
         drawCenteredText(canvas, "L STICK", geom.leftX, geom.leftY, textPaint)
         drawCenteredText(canvas, "R STICK", geom.rightX, geom.rightY, textPaint)
-        drawCenteredText(canvas, "SELECT · HOME · START", geom.centerX, geom.centerY, textPaint)
     }
 
     private fun faceColor(slot: ButtonSlot): Long = when (slot) {

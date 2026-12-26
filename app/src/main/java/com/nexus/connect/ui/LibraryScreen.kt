@@ -60,7 +60,8 @@ import com.nexus.connect.transfers.TransferTask
 import kotlinx.coroutines.launch
 
 @Composable
-fun LibraryScreen(app: AppContainer) {
+fun LibraryScreen(app: AppContainer, onBackToGamepad: () -> Unit = {}) {
+    val accent = LocalNexusAccent.current
     val repo = app.libraryRepository
     val transfers = app.transferManager
     val games by repo.games.collectAsStateWithLifecycle()
@@ -94,7 +95,8 @@ fun LibraryScreen(app: AppContainer) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
                 NexusSectionHeader(
                     "Library",
-                    "Browse the NEXUS Engine library, index phone games via the file picker, and manage verified transfers."
+                    "Browse the NEXUS Engine library, index phone games via the file picker, and manage verified transfers.",
+                    onBackToGamepad = onBackToGamepad
                 )
                 Spacer(Modifier.height(12.dp))
                 ChipRow {
@@ -107,8 +109,8 @@ fun LibraryScreen(app: AppContainer) {
                     Spacer(Modifier.height(8.dp))
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = NexusAccent.copy(alpha = 0.10f),
-                        border = BorderStroke(1.dp, NexusAccent.copy(alpha = 0.35f)),
+                        color = accent.copy(alpha = 0.10f),
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
@@ -124,7 +126,7 @@ fun LibraryScreen(app: AppContainer) {
 
             when (tab) {
                 0 -> RemoteLibraryTab(
-                    games = games, queue = queue, loading = loading, error = error,
+                    app = app, games = games, queue = queue, loading = loading, error = error,
                     connected = snapshot.connected, lastRefreshed = lastRefreshed, tasks = tasks,
                     onRefresh = { scope.launch { repo.refresh() } },
                     onDownload = { game ->
@@ -182,6 +184,7 @@ fun LibraryScreen(app: AppContainer) {
 
 @Composable
 private fun RemoteLibraryTab(
+    app: AppContainer,
     games: List<RemoteGame>,
     queue: List<QueueItem>,
     loading: Boolean,
@@ -194,6 +197,7 @@ private fun RemoteLibraryTab(
     onQueueOnPc: (RemoteGame) -> Unit,
     onRemoveQueue: (QueueItem) -> Unit
 ) {
+    val accent = LocalNexusAccent.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
@@ -221,7 +225,7 @@ private fun RemoteLibraryTab(
         if (loading && games.isEmpty()) {
             item {
                 Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator(color = NexusAccent, strokeWidth = 2.5.dp)
+                    CircularProgressIndicator(color = accent, strokeWidth = 2.5.dp)
                 }
             }
         }
@@ -238,7 +242,7 @@ private fun RemoteLibraryTab(
                 it.direction == TransferDirection.DOWNLOAD && it.gameId == game.id && !it.state.isFinished
             }
             RemoteGameCard(
-                game = game, connected = connected, downloadActive = downloadActive,
+                app = app, game = game, connected = connected, downloadActive = downloadActive,
                 onDownload = { onDownload(game) }, onQueueOnPc = { onQueueOnPc(game) }
             )
         }
@@ -268,7 +272,7 @@ private fun RemoteLibraryTab(
 }
 
 @Composable
-private fun RemoteGameCard(game: RemoteGame, connected: Boolean, downloadActive: Boolean, onDownload: () -> Unit, onQueueOnPc: () -> Unit) {
+private fun RemoteGameCard(app: AppContainer, game: RemoteGame, connected: Boolean, downloadActive: Boolean, onDownload: () -> Unit, onQueueOnPc: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = NexusSurface,
@@ -276,7 +280,12 @@ private fun RemoteGameCard(game: RemoteGame, connected: Boolean, downloadActive:
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                EngineArtwork(
+                    app = app,
+                    artPath = game.coverUrl,
+                    modifier = Modifier.width(78.dp).height(110.dp)
+                )
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (game.favorite) {
@@ -438,13 +447,14 @@ private fun TransfersTab(
 
 @Composable
 private fun TransferCard(task: TransferTask, onPause: (String) -> Unit, onResume: (String) -> Unit, onCancel: (String) -> Unit) {
+    val accent = LocalNexusAccent.current
     val color = when (task.state) {
         TransferState.COMPLETED -> NexusGreen
         TransferState.FAILED -> NexusRed
         TransferState.CANCELLED -> NexusMuted
         TransferState.PAUSED -> NexusAmber
         TransferState.QUEUED -> NexusMuted
-        else -> NexusAccent
+        else -> accent
     }
     Surface(
         shape = RoundedCornerShape(16.dp), color = NexusSurface,
@@ -483,7 +493,7 @@ private fun TransferCard(task: TransferTask, onPause: (String) -> Unit, onResume
                     color = NexusMuted, fontSize = 11.sp, modifier = Modifier.weight(1f)
                 )
                 if (task.direction == TransferDirection.UPLOAD && task.state.isActive && task.state != TransferState.QUEUED) {
-                    Text("Resumable", color = NexusAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Resumable", color = accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             if (task.message.isNotBlank()) {

@@ -1,5 +1,12 @@
 package com.nexus.connect.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,118 +15,238 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nexus.connect.AppContainer
-import com.nexus.connect.ui.NexusIcons
+import com.nexus.connect.BuildConfig
+import com.nexus.connect.rgb.RgbEngine
+import com.nexus.connect.rgb.RgbMode
 import com.nexus.connect.themes.BuiltInThemes
 import com.nexus.connect.themes.ControllerTheme
-import kotlinx.coroutines.delay
+import com.nexus.connect.themes.effectiveThemeId
+import kotlinx.coroutines.isActive
 
-private enum class SidebarTab(val key: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    LIBRARY("library", "Library", NexusIcons.VideoLibrary),
-    PERFORMANCE("performance", "Performance", NexusIcons.Speed),
-    SETTINGS("settings", "Settings", NexusIcons.Tune),
-    CONNECT("connect", "Connect", NexusIcons.Wifi)
-}
+private data class AppDestination(val key: String, val label: String, val description: String, val icon: ImageVector)
+
+private val destinations = listOf(
+    AppDestination("controller", "Controller", "Touch controls and live game status", NexusIcons.SportsEsports),
+    AppDestination("library", "Game library", "Browse NEXUS Engine games and transfers", NexusIcons.VideoLibrary),
+    AppDestination("performance", "Performance", "Live engine and controller telemetry", NexusIcons.Speed),
+    AppDestination("settings", "Settings", "Controller, themes, lighting and profiles", NexusIcons.Tune),
+    AppDestination("connect", "Connect", "Pair with the NEXUS Engine desktop app", NexusIcons.Wifi)
+)
 
 @Composable
 fun NexusRoot(app: AppContainer) {
-    NexusTheme {
-        val config by app.controllerRepository.config.collectAsStateWithLifecycle()
-        val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
-        val theme = themes.firstOrNull { it.id == config.themeId } ?: BuiltInThemes.byId(config.themeId)
+    val context = LocalContext.current
+    val config by app.controllerRepository.config.collectAsStateWithLifecycle()
+    val themePreference by app.settingsRepository.controllerThemePreference.collectAsStateWithLifecycle()
+    val themes by app.themeRepository.themes.collectAsStateWithLifecycle()
+    val rgb by app.rgbRepository.settings.collectAsStateWithLifecycle()
+    val performance by app.performanceRepository.snapshot.collectAsStateWithLifecycle()
+    val activeThemeId = effectiveThemeId(themePreference, config.themeId)
+    val theme = themes.firstOrNull { it.id == activeThemeId } ?: BuiltInThemes.byId(activeThemeId)
+    var tabKey by rememberSaveable { mutableStateOf("controller") }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var quitMenuOpen by rememberSaveable { mutableStateOf(false) }
+    var rgbTimeMs by remember { mutableLongStateOf(0L) }
 
-        var tabKey by rememberSaveable { mutableStateOf("controller") }
-        var sidebarOpen by remember { mutableStateOf(false) }
-        val version = "1.0.0"
-
-        Box(Modifier.fillMaxSize().background(Color(theme.backgroundTop))) {
-            // ------------------------------------------------------------------
-            // Top hamburger menu button (replaces side long-press handle)
-            // ------------------------------------------------------------------
-            IconButton(
-                onClick = { sidebarOpen = true },
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
-            ) {
-                Icon(
-                    imageVector = NexusIcons.Menu,
-                    contentDescription = "Open menu",
-                    tint = Color(theme.textColor),
-                    modifier = Modifier.size(24.dp)
-                )
+    androidx.compose.runtime.LaunchedEffect(rgb.enabled, rgb.mode, rgb.speed, rgb.brightness) {
+        if (rgb.animates) {
+            while (isActive) {
+                withFrameNanos { rgbTimeMs = it / 1_000_000L }
             }
+        }
+    }
+    val brandColor = if (rgb.enabled && rgb.mode != RgbMode.OFF && theme.rgbLighting) {
+        Color(RgbEngine.colorAt(rgb, theme, rgbTimeMs, 0f).toInt())
+    } else {
+        Color(theme.accent)
+    }
+    androidx.compose.runtime.LaunchedEffect(theme.accent) {
+        NexusLauncherIcon.update(context, theme)
+    }
 
-            // ------------------------------------------------------------------
-            // Main content: full-screen controller (priority, displays alone)
-            // ------------------------------------------------------------------
-            Column(Modifier.fillMaxSize()) {
-                when (tabKey) {
-                    "controller" -> ControllerScreen(app)
-                    "library" -> LibraryScreen(app)
-                    "performance" -> PerformanceScreen(app)
+    NexusTheme(accent = brandColor, theme = theme) {
+        Box(Modifier.fillMaxSize().background(NexusBg)) {
+            BackHandler(enabled = menuOpen || quitMenuOpen || tabKey != "controller") {
+                when {
+                    quitMenuOpen -> quitMenuOpen = false
+                    menuOpen -> menuOpen = false
+                    else -> tabKey = "controller"
+                }
+            }
+            AnimatedContent(
+                targetState = tabKey,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "NEXUS screen fade"
+            ) { destination ->
+                when (destination) {
+                    "controller" -> ControllerScreen(
+                        app = app,
+                        brandColor = brandColor,
+                        onOpenNavigation = { menuOpen = true },
+                        onOpenConnection = { tabKey = "connect" },
+                        onOpenQuitMenu = { quitMenuOpen = true }
+                    )
+                    "library" -> LibraryScreen(app, onBackToGamepad = { tabKey = "controller" })
+                    "performance" -> PerformanceScreen(app, onBackToGamepad = { tabKey = "controller" })
                     "settings" -> SettingsScreen(app)
-                    "connect" -> ConnectionScreen(app)
-                    else -> ControllerScreen(app)
+                    "connect" -> ConnectionScreen(app, onBackToGamepad = { tabKey = "controller" })
+                    else -> ControllerScreen(
+                        app = app,
+                        brandColor = brandColor,
+                        onOpenNavigation = { menuOpen = true },
+                        onOpenConnection = { tabKey = "connect" },
+                        onOpenQuitMenu = { quitMenuOpen = true }
+                    )
                 }
             }
 
-            // ------------------------------------------------------------------
-            // Sidebar drawer: slides out from left when hamburger is clicked
-            // ------------------------------------------------------------------
-            if (sidebarOpen) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                ) {
-                    // Dim overlay (tap to close)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0xFF000000).copy(alpha = 0.4f))
-                            .clickable { sidebarOpen = false }
-                    )
+            AnimatedVisibility(
+                visible = menuOpen,
+                enter = fadeIn() + scaleIn(initialScale = 0.98f),
+                exit = fadeOut() + scaleOut(targetScale = 0.98f),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                NavigationScreen(
+                    theme = theme,
+                    brandColor = brandColor,
+                    currentDestination = tabKey,
+                    onClose = { menuOpen = false },
+                    onSelect = { key ->
+                        tabKey = key
+                        menuOpen = false
+                    }
+                )
+            }
 
-                    SidebarDrawer(
-                        app = app,
-                        theme = theme,
-                        version = version,
-                        tabKey = tabKey,
-                        onTabClick = { key ->
-                            tabKey = key
-                            sidebarOpen = false
-                        },
-                        onClose = { sidebarOpen = false }
-                    )
+            if (tabKey != "controller" && !menuOpen) {
+                Surface(
+                    onClick = { menuOpen = true },
+                    shape = RoundedCornerShape(14.dp),
+                    color = NexusSurface.copy(alpha = 0.94f),
+                    border = BorderStroke(1.dp, NexusOutline),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(NexusIcons.Navigation, contentDescription = "Open navigation", tint = brandColor, modifier = Modifier.size(19.dp))
+                    }
+                }
+            }
+
+            if (quitMenuOpen) {
+                AlertDialog(
+                    onDismissRequest = { quitMenuOpen = false },
+                    containerColor = NexusSurface,
+                    titleContentColor = NexusText,
+                    textContentColor = NexusMuted,
+                    title = { Text("Game menu") },
+                    text = {
+                        Text(
+                            if (performance.game?.native == true) {
+                                "A NEXUS native core is running, but the current Engine Connect API does not expose a quit command. " +
+                                    "Quit it from NEXUS Engine on the desktop."
+                            } else {
+                                "Quit is available only for NEXUS native cores. No native core is currently running."
+                            }
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { quitMenuOpen = false }) {
+                            Text("Close", color = NexusMuted)
+                        }
+                    }
+                )
+            }
+            }
+    }
+}
+
+@Composable
+private fun NavigationScreen(
+    theme: ControllerTheme,
+    brandColor: Color,
+    currentDestination: String,
+    onClose: () -> Unit,
+    onSelect: (String) -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(NexusBg.copy(alpha = 0.98f))
+            .padding(horizontal = 20.dp, vertical = 24.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NexusBrandLockup(brandColor, Color(theme.textColor), BuildConfig.VERSION_NAME)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onClose) {
+                Icon(NexusIcons.DeleteOutline, contentDescription = "Close navigation", tint = Color(theme.mutedColor))
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+        Text("NEXUS CONNECT", color = Color(theme.mutedColor), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
+        Text("Choose a destination", color = Color(theme.textColor), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(18.dp))
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(end = 4.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(destinations) { destination ->
+                val selected = currentDestination == destination.key
+                Surface(
+                    onClick = { onSelect(destination.key) },
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (selected) brandColor.copy(alpha = 0.12f) else NexusSurface,
+                    border = BorderStroke(1.dp, if (selected) brandColor.copy(alpha = 0.62f) else NexusOutline),
+                    modifier = Modifier.width(230.dp).height(156.dp)
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Icon(destination.icon, contentDescription = null, tint = brandColor, modifier = Modifier.size(34.dp))
+                        Column {
+                            Text(destination.label, color = Color(theme.textColor), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(3.dp))
+                            Text(destination.description, color = Color(theme.mutedColor), fontSize = 11.sp, lineHeight = 15.sp)
+                        }
+                    }
                 }
             }
         }
@@ -127,186 +254,13 @@ fun NexusRoot(app: AppContainer) {
 }
 
 @Composable
-private fun SidebarDrawer(
-    app: AppContainer,
-    theme: ControllerTheme,
-    version: String,
-    tabKey: String,
-    onTabClick: (String) -> Unit,
-    onClose: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(320.dp)
-            .background(Color(theme.backgroundBottom))
-    ) {
-        // Header with NEXUS Connect branding
-        Column(
-            modifier = Modifier
-                .padding(top = 56.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(theme.panel).copy(alpha = 0.5f),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = NexusIcons.SportsEsports,
-                        contentDescription = "NEXUS",
-                        tint = Color(theme.accent),
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(
-                        "NEXUS Connect",
-                        color = Color(theme.textColor),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "v$version",
-                        color = Color(theme.mutedColor),
-                        fontSize = 12.sp
-                    )
-                }
-                Spacer(Modifier.fillMaxWidth())
-                IconButton(onClick = onClose) {
-                    Icon(
-                        imageVector = NexusIcons.DeleteOutline,
-                        contentDescription = "Close menu",
-                        tint = Color(theme.mutedColor),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            // Menu items
-            SidebarTab.entries.forEach { tab ->
-                val selected = tabKey == tab.key
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (selected) Color(theme.accent).copy(alpha = 0.15f) else Color.Transparent,
-                    border = if (selected) BorderStroke(1.dp, Color(theme.accent).copy(alpha = 0.5f)) else null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .clickable {
-                            onTabClick(tab.key)
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp, vertical = 14.dp)
-                            .fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.label,
-                            tint = if (selected) Color(theme.accent) else Color(theme.mutedColor),
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Text(
-                            tab.label,
-                            color = if (selected) Color(theme.accent) else Color(theme.textColor),
-                            fontSize = 16.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
-                        Spacer(Modifier.fillMaxWidth())
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(32.dp))
-
-            // Divider
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color(theme.outlineColor).copy(alpha = 0.3f)))
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            // Connection status at bottom
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(theme.panel).copy(alpha = 0.5f),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(
-                        "Connection",
-                        color = Color(theme.mutedColor),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    val connection = app.connectionManager.snapshot.collectAsStateWithLifecycle().value
-                    val linked = connection.udpConnected && connection.sessionActive
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        StatusDot(if (linked) Color(0xFF62E38A) else Color(theme.mutedColor), 8)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            if (linked) "Controller linked" else "Not connected",
-                            color = Color(theme.textColor),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            // Power off button
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFFF5C77).copy(alpha = 0.15f),
-                border = BorderStroke(1.dp, Color(0xFFFF5C77).copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = NexusIcons.Power,
-                        contentDescription = "Power off",
-                        tint = Color(0xFFFF5C77),
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        "Power Off",
-                        color = Color(0xFFFF5C77),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.fillMaxWidth())
-                    Text(
-                        "Shut down NEXUS Engine",
-                        color = Color(theme.mutedColor),
-                        fontSize = 12.sp
-                    )
-                }
-            }
+fun NexusBrandLockup(accent: Color, text: Color, version: String) {
+    Column {
+        Text("NNXXSS", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.15.sp, lineHeight = 18.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Connect", color = text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp, lineHeight = 12.sp)
+            Spacer(Modifier.width(8.dp))
+            Text("v$version", color = NexusMuted, fontSize = 10.sp)
         }
     }
 }

@@ -6,9 +6,7 @@ import androidx.compose.ui.graphics.Color
  * NEXUS Engine theme palette for the mobile app.
  *
  * Each built-in theme mirrors the desktop NEXUS Engine color variables from
- * `ui/style.css` so the controller feels like part of the same product. Two
- * additional universal themes (dark / light) are included per the update
- * request.
+ * `ui/style.css` so the controller feels like part of the same product.
  */
 data class NexusEngineTheme(
     val id: String,
@@ -151,30 +149,8 @@ object NexusEngineThemes {
         glow = true, rgbLighting = true
     )
 
-    /** Dark — universal dark theme. */
-    val dark = NexusEngineTheme(
-        id = "nexus-dark", name = "Dark", builtIn = true,
-        backgroundTop = 0xFF121212, backgroundBottom = 0xFF1E1E1E, panel = 0xFF1F1F1F,
-        accent = 0xFFBB86FC, accentSecondary = 0xFF03DAC6,
-        faceSouth = 0xFFBB86FC, faceEast = 0xFF03DAC6, faceWest = 0xFFBB86FC, faceNorth = 0xFFBB86FC,
-        dpadColor = 0xFFBB86FC, stickBase = 0xFF1F1F1F, stickKnob = 0xFFBB86FC,
-        textColor = 0xFFFFFFFF, mutedColor = 0xFFB0B0B0, outlineColor = 0xFF333333,
-        glow = false
-    )
-
-    /** Light — universal light theme. */
-    val light = NexusEngineTheme(
-        id = "nexus-light", name = "Light", builtIn = true,
-        backgroundTop = 0xFFFFFFFF, backgroundBottom = 0xFFF5F5F5, panel = 0xFFEEEEEE,
-        accent = 0xFF6200EE, accentSecondary = 0xFF3700B3,
-        faceSouth = 0xFF6200EE, faceEast = 0xFF3700B3, faceWest = 0xFF6200EE, faceNorth = 0xFF6200EE,
-        dpadColor = 0xFF6200EE, stickBase = 0xFFEEEEEE, stickKnob = 0xFF6200EE,
-        textColor = 0xFF000000, mutedColor = 0xFF666666, outlineColor = 0xFFBDBDBD,
-        glow = false
-    )
-
     val all: List<NexusEngineTheme> =
-        listOf(midnightBlue, carbon, emerald, crimson, violet, amber, nexusRgb, dark, light)
+        listOf(midnightBlue, carbon, emerald, crimson, violet, amber, nexusRgb)
 
     fun byId(id: String?): NexusEngineTheme =
         all.firstOrNull { it.id == id } ?: midnightBlue

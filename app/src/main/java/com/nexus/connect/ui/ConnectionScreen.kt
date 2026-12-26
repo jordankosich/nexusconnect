@@ -55,7 +55,8 @@ import com.nexus.connect.connection.ConnectionPhase
 import kotlinx.coroutines.launch
 
 @Composable
-fun ConnectionScreen(app: AppContainer) {
+fun ConnectionScreen(app: AppContainer, onBackToGamepad: () -> Unit = {}) {
+    val accent = LocalNexusAccent.current
     val manager = app.connectionManager
     val snapshot by manager.snapshot.collectAsStateWithLifecycle()
     val logs by manager.logs.collectAsStateWithLifecycle()
@@ -83,7 +84,8 @@ fun ConnectionScreen(app: AppContainer) {
         ) {
             NexusSectionHeader(
                 "Connection",
-                "Pair securely with NEXUS Engine on your Wi-Fi, then control games over encrypted UDP."
+                "Pair securely with NEXUS Engine on your Wi-Fi, then control games over encrypted UDP.",
+                onBackToGamepad = onBackToGamepad
             )
 
             // ---------------- Status card ----------------
@@ -136,7 +138,7 @@ fun ConnectionScreen(app: AppContainer) {
                     Switch(
                         checked = snapshot.autoConnect,
                         onCheckedChange = { manager.setAutoConnect(it) },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF031018), checkedTrackColor = NexusAccent)
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF031018), checkedTrackColor = accent)
                     )
                 }
                 Spacer(Modifier.height(8.dp))
@@ -201,7 +203,7 @@ fun ConnectionScreen(app: AppContainer) {
                         icon = Icons.Rounded.Search
                     )
                     if (scanning) {
-                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = NexusAccent, strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = accent, strokeWidth = 2.dp)
                     }
                     Text(
                         when {
