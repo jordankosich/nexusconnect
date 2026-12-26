@@ -19,7 +19,7 @@ Release and debug APKs are copied to the repository-level `dist/` folder:
 
 SHA-256 checksums:
 
-- `NEXUS-Connect.apk`: `5b9819814d680426caa51fd3507825c5655a7dc015410ad5ee39fc8e4c970538`
+- `NEXUS-Connect.apk`: `3dc208e82b53ce5eec6964988333f88cad82cc4f12d565f430a19ac1dcd7f796`
 - `NEXUS-Connect-debug.apk`: `bdc8522eb3d632e033027766732ac52969f47dbcb4f0174be81d47e835fd9b55`
 
 The release keystore lives at `android/keystore/nexus-connect.jks` with alias `nexusconnect` and the development password `nexusconnect` (also the default `NEXUS_KEYSTORE_PASSWORD` in `gradle.properties`). **Replace this development key with your own private keystore before distributing updates**, and never publish the keystore or password.
